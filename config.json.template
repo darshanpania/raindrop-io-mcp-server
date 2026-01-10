@@ -1,0 +1,5 @@
+{
+  "raindropApiToken": "your-raindrop-api-token-here",
+  "defaultCollection": -1,
+  "maxResults": 50
+}
