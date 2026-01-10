@@ -1,15 +1,5 @@
 #!/usr/bin/env node
 
-import { RaindropMCPServer } from './server.js';
-import { Logger } from './core.js';
-
-// Initialize logger for startup errors
-const logger = new Logger();
-
-// Start the server
-const server = new RaindropMCPServer();
-server.run().catch((error) => {
-  logger.error('Fatal error', { error: error.message, stack: error.stack });
-  console.error('Fatal error:', error);
-  process.exit(1);
-});
+export { RaindropMCPServer, getToolDefinitions } from './server.js';
+export { RaindropClient } from './raindrop.js';
+export { Logger, loadConfig, createConfigWithToken } from './core.js';

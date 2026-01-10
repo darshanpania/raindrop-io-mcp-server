@@ -1,5 +1,4 @@
 import { Server } from '@modelcontextprotocol/sdk/server/index.js';
-import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import {
   CallToolRequestSchema,
   ListToolsRequestSchema,
@@ -264,22 +263,16 @@ export class RaindropMCPServer {
   }
 
   /**
-   * Start the MCP server
+   * Get the server instance for HTTP/SSE transport
    */
-  async run(): Promise<void> {
-    try {
-      const transport = new StdioServerTransport();
-      await this.server.connect(transport);
-      this.logger.info('Raindrop MCP Server running on stdio', {
-        nodeEnv: process.env.NODE_ENV || 'development',
-        logLevel: process.env.LOG_LEVEL || 'info',
-      });
-    } catch (error: any) {
-      this.logger.error('Failed to start server', {
-        error: error.message,
-        stack: error.stack,
-      });
-      throw error;
-    }
+  getServer(): Server {
+    return this.server;
+  }
+
+  /**
+   * Get the Raindrop client instance
+   */
+  getRaindropClient(): RaindropClient {
+    return this.raindropClient;
   }
 }

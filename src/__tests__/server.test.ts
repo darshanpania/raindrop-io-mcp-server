@@ -25,14 +25,9 @@ vi.mock('@modelcontextprotocol/sdk/server/index.js', () => {
   return {
     Server: vi.fn().mockImplementation(() => ({
       setRequestHandler: vi.fn(),
-      connect: vi.fn(),
     })),
   };
 });
-
-vi.mock('@modelcontextprotocol/sdk/server/stdio.js', () => ({
-  StdioServerTransport: vi.fn(),
-}));
 
 describe('Tool Definitions', () => {
   const tools = getToolDefinitions();
