@@ -32,9 +32,11 @@ Replace `YOUR_RAINDROP_TEST_TOKEN` with your [Raindrop API token](https://app.ra
 
 To use this with AI Agents like [Poke by Interaction](https://poke.com), add the following: Poke Settings >> Connections >> Add Integration >> Create Custom Integration
 
-*Name*: Raindrop IO
-*URL*: https://raindrop.darshanpania.me/mcp
-*API Key*: Bearer YOUR_RAINDROP_TEST_TOKEN
+**Name**: Raindrop IO
+
+**URL**: https://raindrop.darshanpania.me/mcp
+
+**API Key**: Bearer YOUR_RAINDROP_TEST_TOKEN
 
 ## Quick Start
 
@@ -98,4 +100,4 @@ See [SETUP.md](SETUP.md) for detailed deployment instructions.
 
 ## License
 
-MIT License
+[MIT License](LICENSE)
