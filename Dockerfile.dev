@@ -1,0 +1,30 @@
+# Development Dockerfile with hot reload
+FROM node:20-alpine
+
+# Install dumb-init
+RUN apk add --no-cache dumb-init
+
+# Set working directory
+WORKDIR /app
+
+# Copy package files
+COPY package*.json ./
+
+# Install all dependencies (including dev)
+RUN npm install
+
+# Copy source code
+COPY . .
+
+# Expose health check port
+EXPOSE 3000
+
+# Set environment variables
+ENV NODE_ENV=development \
+    LOG_LEVEL=debug
+
+# Use dumb-init for proper signal handling
+ENTRYPOINT ["dumb-init", "--"]
+
+# Start in development mode with hot reload
+CMD ["npm", "run", "dev"]

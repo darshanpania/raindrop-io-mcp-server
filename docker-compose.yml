@@ -5,102 +5,61 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-      target: production
     container_name: raindrop-mcp-server
     restart: unless-stopped
-    
-    # Environment variables
     environment:
-      - NODE_ENV=${NODE_ENV:-production}
+      - NODE_ENV=production
       - RAINDROP_API_TOKEN=${RAINDROP_API_TOKEN}
       - DEFAULT_COLLECTION=${DEFAULT_COLLECTION:--1}
       - MAX_RESULTS=${MAX_RESULTS:-50}
+      - REQUEST_TIMEOUT=${REQUEST_TIMEOUT:-30000}
       - LOG_LEVEL=${LOG_LEVEL:-info}
-      - PORT=${PORT:-3000}
-    
-    # Load environment variables from .env file
+      - LOG_JSON=${LOG_JSON:-false}
+      - LOG_TIMESTAMPS=${LOG_TIMESTAMPS:-true}
     env_file:
       - .env
-    
-    # Port mapping (if using HTTP transport instead of stdio)
     ports:
-      - "${PORT:-3000}:3000"
-    
-    # Volumes for configuration (optional)
+      - "3000:3000"
     volumes:
-      # Uncomment if you want to use config.json instead of env vars
-      # - ./config.json:/app/config.json:ro
       # Mount logs directory
       - ./logs:/app/logs
-    
-    # Resource limits (adjust as needed)
-    deploy:
-      resources:
-        limits:
-          cpus: '0.5'
-          memory: 512M
-        reservations:
-          cpus: '0.25'
-          memory: 256M
-    
-    # Logging configuration
+    healthcheck:
+      test: ["CMD", "node", "-e", "process.exit(0)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
     logging:
       driver: "json-file"
       options:
         max-size: "10m"
         max-file: "3"
-    
-    # Health check
-    healthcheck:
-      test: ["CMD", "node", "-e", "process.exit(0)"]
-      interval: 30s
-      timeout: 3s
-      retries: 3
-      start_period: 10s
-    
-    # Network configuration
     networks:
       - raindrop-network
 
-  # Optional: Development service with hot-reload
-  raindrop-mcp-dev:
-    build:
-      context: .
-      dockerfile: Dockerfile
-      target: builder
-    container_name: raindrop-mcp-dev
-    profiles:
-      - dev
+  # Nginx reverse proxy with SSL support
+  nginx:
+    image: nginx:alpine
+    container_name: raindrop-nginx
     restart: unless-stopped
-    
-    environment:
-      - NODE_ENV=development
-      - RAINDROP_API_TOKEN=${RAINDROP_API_TOKEN}
-      - DEFAULT_COLLECTION=${DEFAULT_COLLECTION:--1}
-      - MAX_RESULTS=${MAX_RESULTS:-50}
-      - LOG_LEVEL=${LOG_LEVEL:-debug}
-      - PORT=${PORT:-3000}
-    
-    env_file:
-      - .env
-    
     ports:
-      - "${PORT:-3000}:3000"
-    
+      - "80:80"
+      - "443:443"
     volumes:
-      - ./src:/app/src:ro
-      - ./logs:/app/logs
-    
-    command: npm run dev
-    
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/conf.d:/etc/nginx/conf.d:ro
+      - ./nginx/ssl:/etc/nginx/ssl:ro
+      - ./nginx/logs:/var/log/nginx
+    depends_on:
+      - raindrop-mcp
     networks:
       - raindrop-network
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
 
 networks:
   raindrop-network:
     driver: bridge
-
-# Optional: Add volumes for persistent data if needed
-volumes:
-  logs:
-    driver: local

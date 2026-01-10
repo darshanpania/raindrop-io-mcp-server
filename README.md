@@ -2,6 +2,9 @@
 
 A Model Context Protocol (MCP) server that integrates with Raindrop.io, providing seamless access to your bookmarks and collections for AI assistants like Poke.
 
+[![CI/CD Pipeline](https://github.com/darshanpania/raindrop-mcp-remote/actions/workflows/ci-cd.yml/badge.svg)](https://github.com/darshanpania/raindrop-mcp-remote/actions/workflows/ci-cd.yml)
+[![Docker](https://github.com/darshanpania/raindrop-mcp-remote/actions/workflows/docker-publish.yml/badge.svg)](https://github.com/darshanpania/raindrop-mcp-remote/actions/workflows/docker-publish.yml)
+
 ## Purpose
 
 This MCP server enables AI assistants to:
@@ -19,19 +22,24 @@ This MCP server enables AI assistants to:
 - 🔍 Advanced search capabilities
 - ⚡ Fast and efficient API integration
 - 🔐 Secure authentication with comprehensive security features
-- 📝 Comprehensive logging with multiple levels
+- 📝 Comprehensive logging with 5 log levels
 - 🐳 Docker support with multi-stage builds
 - 🔧 Environment-based configuration
-- ✅ Zod schema validation
+- ✅ Zod schema validation for input and config
+- 🧪 Comprehensive unit tests (85 passing tests with Vitest)
+- 🏗️ Modular architecture for maintainability
 - 🌐 Production-ready deployment guides
 - 🛡️ Security hardening and best practices
+- 🔄 CI/CD with GitHub Actions
 
 ## Quick Links
 
 📚 **Documentation**
+- 🚀 [Quick Start Guide](QUICK-START.md) - Get started in minutes
 - 🐳 [Docker Setup Guide](DOCKER.md) - Complete Docker deployment instructions
-- 🌐 [DNS Configuration](DNS.md) - Set up raindrop.darshanpania.me subdomain
-- 🚀 [Production Deployment](DEPLOYMENT.md) - Full production setup with SSL & Nginx
+- 🌐 [DNS & HTTPS Setup](docs/DNS-HTTPS-SETUP.md) - Configure domain and SSL
+- 🚀 [Production Deployment](docs/DEPLOYMENT.md) - Full production setup
+- 📋 [Deployment Checklist](DEPLOYMENT-CHECKLIST.md) - Pre-flight checklist
 - 🛡️ [Security Guide](SECURITY.md) - Comprehensive security documentation
 - 📖 [API Reference](https://developer.raindrop.io/) - Raindrop.io API documentation
 - 🔧 [MCP Protocol](https://modelcontextprotocol.io/) - Model Context Protocol spec
@@ -69,7 +77,7 @@ This MCP server enables AI assistants to:
    docker-compose up -d
 
    # Development mode with hot-reload
-   docker-compose --profile dev up raindrop-mcp-dev
+   docker-compose -f docker-compose.dev.yml up
    ```
 
 5. View logs:
@@ -134,10 +142,11 @@ docker-compose logs -f
 
 #### Using Make (if available)
 ```bash
-make quickstart  # Setup and start in one command
-make logs        # View logs
-make restart     # Restart server
-make clean       # Clean up
+make docker-prod   # Start in production mode
+make docker-dev    # Start in development mode
+make docker-logs   # View logs
+make docker-stop   # Stop server
+make test          # Run tests
 ```
 
 #### Without Docker
@@ -221,13 +230,11 @@ The server can be configured using environment variables (see `.env.example` for
 **Optional:**
 - `NODE_ENV` - Environment mode (development/production) - default: `production`
 - `LOG_LEVEL` - Logging level (error/warn/info/debug/trace) - default: `info`
+- `LOG_JSON` - Enable JSON formatted logs - default: `false`
+- `LOG_TIMESTAMPS` - Include timestamps in logs - default: `true`
 - `DEFAULT_COLLECTION` - Default collection ID for new bookmarks - default: `-1` (Unsorted)
 - `MAX_RESULTS` - Maximum results per request - default: `50`
 - `REQUEST_TIMEOUT` - API request timeout in ms - default: `30000`
-- `ENABLE_RATE_LIMIT` - Enable rate limiting - default: `true`
-- `RATE_LIMIT_REQUESTS_PER_MINUTE` - Rate limit threshold - default: `60`
-
-**See `.env.example` for complete list of 50+ configuration options.**
 
 ### Configuration File
 
@@ -270,16 +277,20 @@ environment:
 ```
 raindrop-mcp-remote/
 ├── src/
-│   ├── index.ts              # Application entry point
-│   ├── core.ts               # Logger, Config, Errors, Cache
-│   ├── raindrop.ts           # API Client + Tool Handlers
-│   ├── server.ts             # MCP Server + Protocol
+│   ├── index.ts              # Application entry point (~15 lines)
+│   ├── core.ts               # Logger, Config, Errors, Cache (~240 lines)
+│   ├── raindrop.ts           # API Client + Tool Handlers (~390 lines)
+│   ├── server.ts             # MCP Server + Protocol (~260 lines)
 │   └── __tests__/            # Test files
-│       ├── core.test.ts      # Core module tests
-│       ├── raindrop.test.ts  # API client tests
-│       └── server.test.ts    # Server tests
+│       ├── core.test.ts      # Core module tests (34 tests)
+│       ├── raindrop.test.ts  # API client tests (39 tests)
+│       └── server.test.ts    # Server tests (12 tests)
 ├── build/                    # Compiled JavaScript (gitignored)
 ├── logs/                     # Log files (gitignored)
+├── docs/                     # Documentation
+│   ├── DEPLOYMENT.md         # Production deployment guide
+│   ├── DNS-HTTPS-SETUP.md    # DNS and SSL setup
+│   └── PRODUCTION-README.md  # Production quick reference
 ├── .env                      # Environment variables (gitignored)
 ├── .env.example              # Environment template
 ├── config.json               # Configuration file (gitignored)
@@ -287,14 +298,17 @@ raindrop-mcp-remote/
 ├── vitest.config.ts          # Vitest configuration
 ├── Dockerfile                # Multi-stage Docker build
 ├── docker-compose.yml        # Docker Compose configuration
+├── docker-compose.dev.yml    # Development Docker Compose
 ├── .dockerignore             # Docker build exclusions
 ├── Makefile                  # Convenient commands
 ├── package.json              # Project dependencies
 ├── tsconfig.json             # TypeScript configuration
+├── QUICK-START.md            # Quick start guide
+├── DEPLOYMENT-CHECKLIST.md   # Deployment checklist
 ├── README.md                 # This file
 ├── DOCKER.md                 # Docker documentation
-├── DNS.md                    # DNS setup guide
-├── DEPLOYMENT.md             # Production deployment guide
+├── DNS.md                    # DNS setup guide (legacy)
+├── DEPLOYMENT.md             # Deployment guide (legacy)
 └── SECURITY.md               # Security documentation
 ```
 
@@ -302,13 +316,13 @@ raindrop-mcp-remote/
 
 The codebase is organized into focused modules for maintainability and testability:
 
-- **`src/core.ts`** (~220 lines) - Infrastructure
+- **`src/core.ts`** (~240 lines) - Infrastructure
   - Logger with 5 log levels (ERROR, WARN, INFO, DEBUG, TRACE)
   - Configuration loading and validation (Zod schemas)
   - Custom error classes (ConfigError, RaindropAPIError, ValidationError)
   - In-memory Cache with TTL support
 
-- **`src/raindrop.ts`** (~380 lines) - API Integration
+- **`src/raindrop.ts`** (~390 lines) - API Integration
   - RaindropClient with Axios configuration
   - All 6 tool handler implementations
   - Input validation schemas (Zod)
@@ -377,7 +391,7 @@ npm run test:coverage
 docker build -t raindrop-mcp-remote .
 
 # Run development container with hot-reload
-docker-compose --profile dev up raindrop-mcp-dev
+docker-compose -f docker-compose.dev.yml up
 
 # Access container shell
 docker-compose exec raindrop-mcp sh
@@ -403,11 +417,11 @@ Benefits:
 
 ### With Custom Domain
 
-Deploy to **raindrop.darshanpania.me** with full production setup:
+Deploy to your own domain with full production setup:
 
-1. **Set up DNS** - See [DNS.md](DNS.md) for provider-specific instructions
-2. **Deploy to server** - Follow [DEPLOYMENT.md](DEPLOYMENT.md) for complete guide
-3. **Configure SSL** - Automatic with Let's Encrypt (see [SECURITY.md](SECURITY.md))
+1. **Set up DNS** - See [docs/DNS-HTTPS-SETUP.md](docs/DNS-HTTPS-SETUP.md) for provider-specific instructions
+2. **Deploy to server** - Follow [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) for complete guide
+3. **Configure SSL** - Automatic with Let's Encrypt (see docs)
 4. **Security hardening** - Follow [SECURITY.md](SECURITY.md) for best practices
 5. **Set up monitoring** - Logging and health checks included
 
@@ -422,7 +436,7 @@ chmod 600 .env
 docker-compose up -d
 ```
 
-See [DEPLOYMENT.md](DEPLOYMENT.md) for the complete production deployment guide including:
+See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) for the complete production deployment guide including:
 - Server provisioning
 - Nginx reverse proxy setup
 - SSL certificate configuration
@@ -492,8 +506,17 @@ npm run build
 docker-compose build --no-cache
 ```
 
+**Test failures:**
+```bash
+# Run tests with verbose output
+npm test -- --reporter=verbose
+
+# Run specific test file
+npm test src/__tests__/core.test.ts
+```
+
 **DNS issues:**
-See [DNS.md](DNS.md) for comprehensive DNS troubleshooting.
+See [docs/DNS-HTTPS-SETUP.md](docs/DNS-HTTPS-SETUP.md) for comprehensive DNS troubleshooting.
 
 **Security issues:**
 See [SECURITY.md](SECURITY.md) for security troubleshooting and incident response.
@@ -515,7 +538,7 @@ LOG_LEVEL=debug npm start
 2. **Adjust MAX_RESULTS** - Lower values for faster responses
 3. **Resource limits** - Configure in docker-compose.yml based on your needs
 4. **Docker optimization** - Multi-stage builds reduce image size
-5. **Enable caching** - Set `ENABLE_CACHE=true` for better performance
+5. **Enable caching** - Collections and tags are cached by default for 5 minutes
 6. **Rate limiting** - Adjust based on expected load
 
 ## Contributing
@@ -527,10 +550,11 @@ Contributions are welcome! Please feel free to submit a Pull Request.
 1. Fork the repository
 2. Create your feature branch (`git checkout -b feature/AmazingFeature`)
 3. Make your changes
-4. Test locally and with Docker: `docker-compose --profile dev up`
-5. Commit your changes (`git commit -m 'Add some AmazingFeature'`)
-6. Push to the branch (`git push origin feature/AmazingFeature`)
-7. Open a Pull Request
+4. Run tests: `npm test`
+5. Test locally and with Docker: `docker-compose -f docker-compose.dev.yml up`
+6. Commit your changes (`git commit -m 'Add some AmazingFeature'`)
+7. Push to the branch (`git push origin feature/AmazingFeature`)
+8. Open a Pull Request
 
 ### Reporting Security Issues
 
@@ -538,12 +562,16 @@ Contributions are welcome! Please feel free to submit a Pull Request.
 
 ## Roadmap
 
+- [x] Modular architecture with focused modules
+- [x] Comprehensive unit tests (85 tests)
+- [x] Input validation with Zod schemas
+- [x] Custom error classes
+- [x] Response caching with TTL
+- [x] CI/CD pipeline (GitHub Actions)
 - [ ] Add update and delete bookmark operations
 - [ ] Collection creation and management
 - [ ] Batch operations support
 - [ ] Advanced filtering options
-- [ ] Unit and integration tests
-- [ ] CI/CD pipeline (GitHub Actions)
 - [ ] Prometheus metrics and monitoring
 - [ ] Response caching with Redis
 - [ ] Enhanced rate limiting
@@ -559,9 +587,10 @@ MIT License - feel free to use this project for your own purposes.
 For issues or questions:
 - 📝 Open an issue on [GitHub](https://github.com/darshanpania/raindrop-mcp-remote/issues)
 - 📖 Check the documentation:
+  - [Quick Start](QUICK-START.md)
   - [Docker Guide](DOCKER.md)
-  - [DNS Setup](DNS.md)
-  - [Deployment Guide](DEPLOYMENT.md)
+  - [DNS & HTTPS Setup](docs/DNS-HTTPS-SETUP.md)
+  - [Deployment Guide](docs/DEPLOYMENT.md)
   - [Security Guide](SECURITY.md)
 - 🔗 Review the [Raindrop.io API documentation](https://developer.raindrop.io/)
 - 📘 Check the [MCP protocol specification](https://modelcontextprotocol.io/)
@@ -571,11 +600,14 @@ For issues or questions:
 ## Changelog
 
 ### v1.0.0 (Current)
-- ✨ Initial release with complete MCP implementation
+- ✨ Refactored into modular architecture (core, raindrop, server, index)
+- 🧪 Added comprehensive unit tests (85 tests with Vitest)
+- ✅ Input validation with Zod schemas
+- 🐛 Custom error classes for better error handling
+- 💾 Response caching with TTL for collections and tags
 - 🐳 Docker support with multi-stage builds
 - 📝 Comprehensive logging system with 5 levels
-- 🔧 Environment-based configuration with 50+ options
-- ✅ Zod schema validation
+- 🔧 Environment-based configuration
 - 🔐 Comprehensive security hardening
 - 🛡️ Complete security documentation
 - 📚 Complete documentation (Docker, DNS, Deployment, Security)
@@ -583,7 +615,8 @@ For issues or questions:
 - 🌐 Production deployment guides
 - 🔨 Makefile for convenience commands
 - 🔒 SSL/TLS configuration guides
-- 📊 Rate limiting and monitoring
+- 📊 CI/CD with GitHub Actions
+- 🔄 Nginx reverse proxy configuration
 
 ## Acknowledgments
 
@@ -591,6 +624,7 @@ For issues or questions:
 - Powered by [Raindrop.io API](https://developer.raindrop.io/)
 - Inspired by the need for better AI-bookmark integration workflows
 - Security best practices from [OWASP](https://owasp.org/)
+- Testing with [Vitest](https://vitest.dev/)
 
 ---
 

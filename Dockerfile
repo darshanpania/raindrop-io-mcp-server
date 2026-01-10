@@ -1,41 +1,40 @@
-# Multi-stage build for Raindrop MCP Server
-# Stage 1: Build stage
-FROM node:18-alpine AS builder
+# Multi-stage build for production
+FROM node:20-alpine AS builder
 
 # Set working directory
 WORKDIR /app
-
-# Copy package files for better caching
-COPY package*.json ./
-
-# Install all dependencies (including dev dependencies for building)
-RUN npm ci
-
-# Copy source code and configuration files
-COPY tsconfig.json ./
-COPY src ./src
-
-# Build TypeScript code
-RUN npm run build
-
-# Remove dev dependencies
-RUN npm prune --production
-
-# Stage 2: Production stage
-FROM node:18-alpine AS production
-
-# Set working directory
-WORKDIR /app
-
-# Create a non-root user for security
-RUN addgroup -g 1001 -S nodejs && \
-    adduser -S nodejs -u 1001
 
 # Copy package files
 COPY package*.json ./
+COPY tsconfig.json ./
 
-# Copy production dependencies from builder
-COPY --from=builder /app/node_modules ./node_modules
+# Install dependencies (including dev dependencies for building)
+RUN npm ci && \
+    npm cache clean --force
+
+# Copy source code
+COPY src/ ./src/
+
+# Build TypeScript
+RUN npm run build
+
+# Production stage
+FROM node:20-alpine
+
+# Install dumb-init for proper signal handling
+RUN apk add --no-cache dumb-init
+
+# Create non-root user
+RUN addgroup -g 1001 -S nodejs && \
+    adduser -S nodejs -u 1001
+
+# Set working directory
+WORKDIR /app
+
+# Copy package files and install production dependencies only
+COPY package*.json ./
+RUN npm ci --only=production && \
+    npm cache clean --force
 
 # Copy built application from builder
 COPY --from=builder /app/build ./build
@@ -43,22 +42,25 @@ COPY --from=builder /app/build ./build
 # Copy config template (optional, for reference)
 COPY config.json.template ./
 
-# Change ownership to non-root user
+# Change ownership to nodejs user
 RUN chown -R nodejs:nodejs /app
 
 # Switch to non-root user
 USER nodejs
 
-# Set environment variables
-ENV NODE_ENV=production
-ENV LOG_LEVEL=info
-
-# Expose port (if needed for remote MCP)
+# Expose health check port
 EXPOSE 3000
 
-# Health check (optional, for container orchestration)
-HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
-  CMD node -e "process.exit(0)"
+# Health check
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+    CMD node -e "process.exit(0)"
 
-# Start the MCP server
+# Set environment variables
+ENV NODE_ENV=production \
+    LOG_LEVEL=info
+
+# Use dumb-init to handle signals properly
+ENTRYPOINT ["dumb-init", "--"]
+
+# Start the application
 CMD ["node", "build/index.js"]

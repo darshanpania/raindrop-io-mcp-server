@@ -1,149 +1,201 @@
-.PHONY: help build up down restart logs clean test dev prod install
+# Makefile for Raindrop MCP Server
+# Provides convenient commands for development and deployment
+
+.PHONY: help install dev build start test deploy rollback logs clean docker-dev docker-prod setup-server setup-ssl type-check
 
 # Default target
+.DEFAULT_GOAL := help
+
+## help: Display this help message
 help:
-	@echo "Raindrop MCP Server - Available commands:"
+	@echo "Raindrop MCP Server - Available Commands:"
 	@echo ""
-	@echo "  make build      - Build Docker image"
-	@echo "  make up         - Start the server in detached mode"
-	@echo "  make down       - Stop and remove containers"
-	@echo "  make restart    - Restart the server"
-	@echo "  make logs       - View server logs (follow mode)"
-	@echo "  make clean      - Clean up Docker resources"
-	@echo "  make test       - Run tests (coming soon)"
-	@echo "  make dev        - Start in development mode"
-	@echo "  make prod       - Start in production mode"
-	@echo "  make install    - Install dependencies locally"
-	@echo "  make shell      - Open shell in running container"
-	@echo "  make status     - Show container status"
+	@echo "Development:"
+	@echo "  make install        - Install dependencies"
+	@echo "  make dev            - Start development server with hot reload"
+	@echo "  make build          - Build TypeScript to JavaScript"
+	@echo "  make start          - Start production server"
+	@echo "  make test           - Run unit tests with Vitest"
+	@echo "  make test-watch     - Run tests in watch mode"
+	@echo "  make test-coverage  - Run tests with coverage report"
+	@echo "  make type-check     - Run TypeScript type checking"
+	@echo ""
+	@echo "Docker:"
+	@echo "  make docker-dev     - Start Docker development environment"
+	@echo "  make docker-prod    - Start Docker production environment"
+	@echo "  make docker-build   - Build Docker image"
+	@echo "  make docker-stop    - Stop Docker containers"
+	@echo "  make docker-logs    - View Docker logs"
+	@echo ""
+	@echo "Deployment:"
+	@echo "  make setup-server   - Setup production server (run once)"
+	@echo "  make setup-ssl      - Setup SSL certificates"
+	@echo "  make deploy         - Deploy to production"
+	@echo "  make rollback       - Rollback to previous deployment"
+	@echo "  make logs           - View production logs"
+	@echo "  make test-deploy    - Test production deployment"
+	@echo ""
+	@echo "Maintenance:"
+	@echo "  make clean          - Clean build artifacts"
+	@echo "  make update         - Update dependencies"
 	@echo ""
 
-# Build the Docker image
-build:
-	@echo "Building Docker image..."
-	docker-compose build
-
-# Build without cache
-build-no-cache:
-	@echo "Building Docker image (no cache)..."
-	docker-compose build --no-cache
-
-# Start the server
-up:
-	@echo "Starting Raindrop MCP Server..."
-	docker-compose up -d
-	@echo "Server started! View logs with: make logs"
-
-# Start with logs visible
-up-logs:
-	@echo "Starting Raindrop MCP Server with logs..."
-	docker-compose up
-
-# Stop the server
-down:
-	@echo "Stopping Raindrop MCP Server..."
-	docker-compose down
-
-# Restart the server
-restart:
-	@echo "Restarting Raindrop MCP Server..."
-	docker-compose restart
-
-# View logs
-logs:
-	@echo "Viewing logs (Ctrl+C to exit)..."
-	docker-compose logs -f raindrop-mcp
-
-# Clean up Docker resources
-clean:
-	@echo "Cleaning up Docker resources..."
-	docker-compose down -v
-	docker system prune -f
-
-# Clean everything including images
-clean-all:
-	@echo "Cleaning up all Docker resources..."
-	docker-compose down -v --rmi all
-	docker system prune -af
-
-# Run tests (placeholder)
-test:
-	@echo "Running tests..."
-	@echo "Tests coming soon!"
-
-# Development mode
-dev:
-	@echo "Starting in development mode..."
-	npm run dev
-
-# Production mode
-prod: build up
-
-# Install dependencies locally
+## install: Install npm dependencies
 install:
 	@echo "Installing dependencies..."
 	npm install
 
-# Build TypeScript locally
-compile:
-	@echo "Compiling TypeScript..."
+## dev: Start development server with hot reload
+dev:
+	@echo "Starting development server..."
+	npm run dev
+
+## build: Build TypeScript to JavaScript
+build:
+	@echo "Building application..."
 	npm run build
 
-# Type check
+## start: Start production server
+start: build
+	@echo "Starting production server..."
+	npm start
+
+## test: Run unit tests
+test:
+	@echo "Running tests..."
+	npm test
+
+## test-watch: Run tests in watch mode
+test-watch:
+	@echo "Running tests in watch mode..."
+	npm run test:watch
+
+## test-coverage: Run tests with coverage
+test-coverage:
+	@echo "Running tests with coverage..."
+	npm run test:coverage
+
+## type-check: Run TypeScript type checking
 type-check:
 	@echo "Running type check..."
 	npm run type-check
 
-# Open shell in container
-shell:
-	@echo "Opening shell in container..."
-	docker-compose exec raindrop-mcp sh
+## docker-dev: Start Docker development environment
+docker-dev:
+	@echo "Starting Docker development environment..."
+	@if [ ! -f .env ]; then \
+		echo "Creating .env from .env.example..."; \
+		cp .env.example .env; \
+		echo "Please edit .env and add your RAINDROP_API_TOKEN"; \
+		exit 1; \
+	fi
+	docker-compose -f docker-compose.dev.yml up --build
 
-# Show container status
-status:
-	@echo "Container status:"
+## docker-prod: Start Docker production environment
+docker-prod:
+	@echo "Starting Docker production environment..."
+	@if [ ! -f .env ]; then \
+		echo "Error: .env file not found. Copy from .env.example and configure."; \
+		exit 1; \
+	fi
+	docker-compose up -d --build
 	docker-compose ps
 
-# Show environment variables
-env:
-	@echo "Environment variables in container:"
-	docker-compose exec raindrop-mcp env | grep -E "RAINDROP|NODE_ENV"
+## docker-build: Build Docker image
+docker-build:
+	@echo "Building Docker image..."
+	docker build -t raindrop-mcp-server:latest .
 
-# Rebuild and restart
-rebuild: down build up
+## docker-stop: Stop Docker containers
+docker-stop:
+	@echo "Stopping Docker containers..."
+	docker-compose down
 
-# Pull latest base image
-pull:
-	@echo "Pulling latest base images..."
-	docker-compose pull
+## docker-logs: View Docker logs
+docker-logs:
+	@echo "Viewing Docker logs..."
+	docker-compose logs -f
 
-# Check Docker and Docker Compose versions
-version:
-	@echo "Docker version:"
-	docker --version
-	@echo "Docker Compose version:"
-	docker-compose --version
-
-# Validate docker-compose.yml
-validate:
-	@echo "Validating docker-compose.yml..."
-	docker-compose config
-
-# Create .env from template
-setup:
-	@echo "Setting up environment..."
-	@if [ ! -f .env ]; then \
-		cp .env.example .env; \
-		echo ".env file created from template"; \
-		echo "Please edit .env and add your RAINDROP_API_TOKEN"; \
-	else \
-		echo ".env file already exists"; \
+## setup-server: Setup production server
+setup-server:
+	@echo "Setting up production server..."
+	@if [ -z "$$SERVER_HOST" ] || [ -z "$$SERVER_USER" ]; then \
+		echo "Error: SERVER_HOST and SERVER_USER must be set in .env"; \
+		exit 1; \
 	fi
+	chmod +x scripts/setup-server.sh
+	scp scripts/setup-server.sh $$SERVER_USER@$$SERVER_HOST:/tmp/
+	@echo "Now SSH to your server and run: sudo bash /tmp/setup-server.sh"
 
-# Quick start (setup + build + run)
-quickstart: setup build up
-	@echo ""
-	@echo "✅ Raindrop MCP Server is starting!"
-	@echo "📝 Edit .env file to add your API token if not done yet"
-	@echo "📋 View logs with: make logs"
-	@echo "🛑 Stop server with: make down"
+## setup-ssl: Setup SSL certificates
+setup-ssl:
+	@echo "Setting up SSL certificates..."
+	@if [ -z "$$SERVER_HOST" ] || [ -z "$$SERVER_USER" ] || [ -z "$$SSL_EMAIL" ]; then \
+		echo "Error: SERVER_HOST, SERVER_USER, and SSL_EMAIL must be set in .env"; \
+		exit 1; \
+	fi
+	chmod +x scripts/setup-ssl.sh
+	scp scripts/setup-ssl.sh $$SERVER_USER@$$SERVER_HOST:/tmp/
+	@echo "Now SSH to your server and run: sudo bash /tmp/setup-ssl.sh $$DOMAIN $$SSL_EMAIL"
+
+## deploy: Deploy to production
+deploy:
+	@echo "Deploying to production..."
+	@if [ ! -f .env ]; then \
+		echo "Error: .env file not found. Copy from .env.example and configure."; \
+		exit 1; \
+	fi
+	chmod +x scripts/deploy.sh
+	./scripts/deploy.sh production
+
+## rollback: Rollback to previous deployment
+rollback:
+	@echo "Rolling back deployment..."
+	@if [ ! -f .env ]; then \
+		echo "Error: .env file not found."; \
+		exit 1; \
+	fi
+	chmod +x scripts/rollback.sh
+	./scripts/rollback.sh
+
+## logs: View production logs
+logs:
+	@echo "Viewing production logs..."
+	@if [ ! -f .env ]; then \
+		echo "Error: .env file not found."; \
+		exit 1; \
+	fi
+	chmod +x scripts/logs.sh
+	./scripts/logs.sh
+
+## test-deploy: Test production deployment
+test-deploy:
+	@echo "Testing production deployment..."
+	@if [ -z "$$SERVER_HOST" ]; then \
+		echo "Error: SERVER_HOST must be set in .env"; \
+		exit 1; \
+	fi
+	chmod +x scripts/test-deployment.sh
+	./scripts/test-deployment.sh https://$$SERVER_HOST
+
+## clean: Clean build artifacts
+clean:
+	@echo "Cleaning build artifacts..."
+	rm -rf build/
+	rm -rf node_modules/
+	rm -rf coverage/
+	rm -rf nginx/logs/*.log
+	@echo "Clean complete"
+
+## update: Update dependencies
+update:
+	@echo "Updating dependencies..."
+	npm update
+	npm audit fix
+	@echo "Dependencies updated"
+
+# Load environment variables from .env if it exists
+ifneq (,$(wildcard .env))
+	include .env
+	export
+endif

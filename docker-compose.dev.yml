@@ -1,0 +1,29 @@
+version: '3.8'
+
+services:
+  raindrop-mcp-dev:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    container_name: raindrop-mcp-dev
+    environment:
+      - NODE_ENV=development
+      - RAINDROP_API_TOKEN=${RAINDROP_API_TOKEN}
+      - DEFAULT_COLLECTION=${DEFAULT_COLLECTION:-1}
+      - MAX_RESULTS=${MAX_RESULTS:-50}
+      - HEALTH_CHECK_PORT=3000
+      - LOG_LEVEL=debug
+    ports:
+      - "3000:3000"
+    volumes:
+      # Mount source code for hot reload
+      - ./src:/app/src
+      - ./tsconfig.json:/app/tsconfig.json
+      # Preserve node_modules
+      - /app/node_modules
+    networks:
+      - raindrop-dev-network
+
+networks:
+  raindrop-dev-network:
+    driver: bridge
