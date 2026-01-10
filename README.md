@@ -23,6 +23,16 @@ This MCP server enables AI assistants to:
 - 🐳 Docker support with multi-stage builds
 - 🔧 Environment-based configuration
 - ✅ Zod schema validation
+- 🌐 Production-ready deployment guides
+
+## Quick Links
+
+📚 **Documentation**
+- 🐳 [Docker Setup Guide](DOCKER.md) - Complete Docker deployment instructions
+- 🌐 [DNS Configuration](DNS.md) - Set up raindrop.darshanpania.me subdomain
+- 🚀 [Production Deployment](DEPLOYMENT.md) - Full production setup with SSL & Nginx
+- 📖 [API Reference](https://developer.raindrop.io/) - Raindrop.io API documentation
+- 🔧 [MCP Protocol](https://modelcontextprotocol.io/) - Model Context Protocol spec
 
 ## Prerequisites
 
@@ -63,6 +73,8 @@ This MCP server enables AI assistants to:
    ```bash
    docker-compose logs -f raindrop-mcp
    ```
+
+**See [DOCKER.md](DOCKER.md) for detailed Docker documentation.**
 
 ### Option 2: Manual Installation
 
@@ -113,6 +125,14 @@ docker-compose restart
 
 # View logs
 docker-compose logs -f
+```
+
+#### Using Make (if available)
+```bash
+make quickstart  # Setup and start in one command
+make logs        # View logs
+make restart     # Restart server
+make clean       # Clean up
 ```
 
 #### Without Docker
@@ -253,9 +273,13 @@ raindrop-mcp-remote/
 ├── Dockerfile                # Multi-stage Docker build
 ├── docker-compose.yml        # Docker Compose configuration
 ├── .dockerignore             # Docker build exclusions
+├── Makefile                  # Convenient commands
 ├── package.json              # Project dependencies
 ├── tsconfig.json             # TypeScript configuration
-└── README.md                 # This file
+├── README.md                 # This file
+├── DOCKER.md                 # Docker documentation
+├── DNS.md                    # DNS setup guide
+└── DEPLOYMENT.md             # Production deployment guide
 ```
 
 ### Building
@@ -295,10 +319,48 @@ The Dockerfile uses a multi-stage build for optimization:
 2. **Production stage**: Creates minimal image with only runtime dependencies
 
 Benefits:
-- Smaller final image size (~200MB vs ~1GB)
+- Smaller final image size (~150MB vs ~400MB)
 - Faster deployment and startup
 - Improved security (no dev dependencies in production)
 - Better layer caching
+
+## Production Deployment
+
+### With Custom Domain
+
+Deploy to **raindrop.darshanpania.me** with full production setup:
+
+1. **Set up DNS** - See [DNS.md](DNS.md) for provider-specific instructions
+2. **Deploy to server** - Follow [DEPLOYMENT.md](DEPLOYMENT.md) for complete guide
+3. **Configure SSL** - Automatic with Let's Encrypt
+4. **Set up monitoring** - Logging and health checks included
+
+**Quick Production Setup:**
+```bash
+# On your server
+git clone https://github.com/darshanpania/raindrop-mcp-remote.git
+cd raindrop-mcp-remote
+cp .env.example .env
+# Edit .env with your token
+docker-compose up -d
+```
+
+See [DEPLOYMENT.md](DEPLOYMENT.md) for the complete production deployment guide including:
+- Server provisioning
+- Nginx reverse proxy setup
+- SSL certificate configuration
+- Security hardening
+- Monitoring and backups
+
+### Cloud Deployment
+
+The Docker container can be easily deployed to:
+- **AWS ECS/Fargate** - Elastic Container Service
+- **Google Cloud Run** - Serverless containers
+- **Azure Container Instances** - Quick container deployment
+- **Kubernetes** - Any K8s cluster
+- **DigitalOcean App Platform** - Simple container hosting
+- **Fly.io** - Edge deployment
 
 ## API Reference
 
@@ -314,6 +376,7 @@ This server uses the Raindrop.io API v1. For more information:
 - ✅ Docker images run as non-root user (`nodejs`) for security
 - ✅ Secrets are not included in Docker image layers
 - ✅ Configuration validated with Zod schemas
+- ✅ HTTPS enforced in production (see [DEPLOYMENT.md](DEPLOYMENT.md))
 
 ## Troubleshooting
 
@@ -342,6 +405,9 @@ npm run build
 docker-compose build --no-cache
 ```
 
+**DNS issues:**
+See [DNS.md](DNS.md) for comprehensive DNS troubleshooting.
+
 ### Debug Mode
 
 Enable detailed logging to troubleshoot issues:
@@ -360,28 +426,6 @@ LOG_LEVEL=debug npm start
 3. **Resource limits** - Configure in docker-compose.yml based on your needs
 4. **Docker optimization** - Multi-stage builds reduce image size
 5. **Caching** - Consider implementing Redis caching for frequent queries (future enhancement)
-
-## Deployment
-
-### Docker Production Deployment
-
-For production deployment:
-
-1. Set environment variables securely (use Docker secrets or encrypted env files)
-2. Configure resource limits in `docker-compose.yml`
-3. Enable log rotation
-4. Set up monitoring and health checks
-5. Use reverse proxy (nginx/traefik) if exposing HTTP endpoints
-
-### Cloud Deployment
-
-The Docker container can be easily deployed to:
-- **AWS ECS/Fargate** - Elastic Container Service
-- **Google Cloud Run** - Serverless containers
-- **Azure Container Instances** - Quick container deployment
-- **Kubernetes** - Any K8s cluster
-- **DigitalOcean App Platform** - Simple container hosting
-- **Fly.io** - Edge deployment
 
 ## Contributing
 
@@ -418,8 +462,12 @@ MIT License - feel free to use this project for your own purposes.
 
 For issues or questions:
 - 📝 Open an issue on [GitHub](https://github.com/darshanpania/raindrop-mcp-remote/issues)
-- 📖 Check the [Raindrop.io API documentation](https://developer.raindrop.io/)
-- 📘 Review the [MCP protocol specification](https://modelcontextprotocol.io/)
+- 📖 Check the documentation:
+  - [Docker Guide](DOCKER.md)
+  - [DNS Setup](DNS.md)
+  - [Deployment Guide](DEPLOYMENT.md)
+- 🔗 Review the [Raindrop.io API documentation](https://developer.raindrop.io/)
+- 📘 Check the [MCP protocol specification](https://modelcontextprotocol.io/)
 - 💬 Join discussions in GitHub Discussions
 
 ## Changelog
@@ -431,8 +479,10 @@ For issues or questions:
 - 🔧 Environment-based configuration
 - ✅ Zod schema validation
 - 🔐 Security hardening (non-root user)
-- 📚 Complete documentation
+- 📚 Complete documentation (Docker, DNS, Deployment)
 - 🛠️ Support for all major Raindrop.io operations
+- 🌐 Production deployment guides
+- 🔨 Makefile for convenience commands
 
 ## Acknowledgments
 
