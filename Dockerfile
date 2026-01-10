@@ -1,5 +1,5 @@
-# Multi-stage Dockerfile for Raindrop MCP Server
-# Stage 1: Builder - Build TypeScript code
+# Multi-stage build for Raindrop MCP Server
+# Stage 1: Build stage
 FROM node:18-alpine AS builder
 
 # Set working directory
@@ -8,7 +8,7 @@ WORKDIR /app
 # Copy package files for better caching
 COPY package*.json ./
 
-# Install all dependencies (including devDependencies for building)
+# Install all dependencies (including dev dependencies for building)
 RUN npm ci
 
 # Copy source code and configuration files
@@ -21,42 +21,44 @@ RUN npm run build
 # Remove dev dependencies
 RUN npm prune --production
 
-# Stage 2: Production - Minimal runtime image
+# Stage 2: Production stage
 FROM node:18-alpine AS production
 
 # Set working directory
 WORKDIR /app
 
-# Create non-root user for security
+# Create a non-root user for security
 RUN addgroup -g 1001 -S nodejs && \
     adduser -S nodejs -u 1001
 
-# Copy only production dependencies from builder
-COPY --from=builder --chown=nodejs:nodejs /app/node_modules ./node_modules
+# Copy package files
+COPY package*.json ./
 
-# Copy built application
-COPY --from=builder --chown=nodejs:nodejs /app/build ./build
+# Copy production dependencies from builder
+COPY --from=builder /app/node_modules ./node_modules
 
-# Copy package.json for metadata
-COPY --chown=nodejs:nodejs package.json ./
+# Copy built application from builder
+COPY --from=builder /app/build ./build
 
-# Copy config template (optional, can be overridden by volume)
-COPY --chown=nodejs:nodejs config.json.template ./
+# Copy config template (optional, for reference)
+COPY config.json.template ./
+
+# Change ownership to non-root user
+RUN chown -R nodejs:nodejs /app
 
 # Switch to non-root user
 USER nodejs
 
-# Set NODE_ENV to production
+# Set environment variables
 ENV NODE_ENV=production
+ENV LOG_LEVEL=info
 
-# Health check (basic node check since MCP uses stdio)
+# Expose port (if needed for remote MCP)
+EXPOSE 3000
+
+# Health check (optional, for container orchestration)
 HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
-    CMD node -e "process.exit(0)" || exit 1
+  CMD node -e "process.exit(0)"
 
-# Default command - run the MCP server
+# Start the MCP server
 CMD ["node", "build/index.js"]
-
-# Labels for metadata
-LABEL maintainer="Darshan Pania"
-LABEL description="MCP server for Raindrop.io integration"
-LABEL version="1.0.0"
