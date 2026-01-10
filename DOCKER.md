@@ -1,6 +1,8 @@
-# Docker Deployment Guide
+# Docker Guide
 
-This guide covers deploying the Raindrop MCP Server using Docker and Docker Compose.
+This guide covers local Docker development for the Raindrop MCP Server.
+
+> **Note**: For production deployment, use [Railway](https://railway.app). See [QUICK-START.md](QUICK-START.md).
 
 ## Prerequisites
 
@@ -36,10 +38,10 @@ MAX_RESULTS=50
 ### 3. Build and Run with Docker Compose
 
 ```bash
-# Build the image
-docker-compose build
+# Development mode with hot-reload
+docker-compose -f docker-compose.dev.yml up
 
-# Start the server
+# Or build and run production image locally
 docker-compose up -d
 
 # View logs

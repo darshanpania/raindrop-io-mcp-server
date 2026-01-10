@@ -36,13 +36,10 @@ This MCP server enables AI assistants to:
 
 📚 **Documentation**
 - 🚀 [Quick Start Guide](QUICK-START.md) - Get started in minutes
-- 🐳 [Docker Setup Guide](DOCKER.md) - Complete Docker deployment instructions
-- 🌐 [DNS & HTTPS Setup](docs/DNS-HTTPS-SETUP.md) - Configure domain and SSL
-- 🚀 [Production Deployment](docs/DEPLOYMENT.md) - Full production setup
-- 📋 [Deployment Checklist](DEPLOYMENT-CHECKLIST.md) - Pre-flight checklist
-- 🛡️ [Security Guide](SECURITY.md) - Comprehensive security documentation
+- 🐳 [Docker Guide](DOCKER.md) - Local Docker development
 - 📖 [API Reference](https://developer.raindrop.io/) - Raindrop.io API documentation
 - 🔧 [MCP Protocol](https://modelcontextprotocol.io/) - Model Context Protocol spec
+- 🚂 [Railway Docs](https://docs.railway.app/) - Railway deployment platform
 
 ## Prerequisites
 
@@ -415,63 +412,51 @@ Benefits:
 
 ## Production Deployment
 
-### With Custom Domain
+### Deploy to Railway (Recommended)
 
-Deploy to your own domain with full production setup:
+Railway provides the easiest deployment experience with automatic SSL, scaling, and monitoring.
 
-1. **Set up DNS** - See [docs/DNS-HTTPS-SETUP.md](docs/DNS-HTTPS-SETUP.md) for provider-specific instructions
-2. **Deploy to server** - Follow [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) for complete guide
-3. **Configure SSL** - Automatic with Let's Encrypt (see docs)
-4. **Security hardening** - Follow [SECURITY.md](SECURITY.md) for best practices
-5. **Set up monitoring** - Logging and health checks included
-
-**Quick Production Setup:**
 ```bash
-# On your server
-git clone https://github.com/darshanpania/raindrop-mcp-remote.git
-cd raindrop-mcp-remote
-cp .env.example .env
-chmod 600 .env
-# Edit .env with your token
-docker-compose up -d
+# Install Railway CLI
+brew install railway  # or: npm i -g @railway/cli
+
+# Login and deploy
+railway login
+railway init
+railway up
+
+# Set environment variables in Railway dashboard
+# RAINDROP_API_TOKEN=your-token-here
 ```
 
-See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) for the complete production deployment guide including:
-- Server provisioning
-- Nginx reverse proxy setup
-- SSL certificate configuration
-- Security hardening
-- Monitoring and backups
+Railway automatically handles:
+- SSL/TLS certificates
+- Health checks
+- Logging and monitoring
+- Automatic restarts
 
-### Cloud Deployment
+See [QUICK-START.md](QUICK-START.md) for detailed Railway deployment instructions.
 
-The Docker container can be easily deployed to:
-- **AWS ECS/Fargate** - Elastic Container Service
+### Alternative Cloud Platforms
+
+The Docker container can also be deployed to:
 - **Google Cloud Run** - Serverless containers
+- **AWS ECS/Fargate** - Elastic Container Service
 - **Azure Container Instances** - Quick container deployment
-- **Kubernetes** - Any K8s cluster
-- **DigitalOcean App Platform** - Simple container hosting
 - **Fly.io** - Edge deployment
 
 ## Security
 
-This project follows security best practices. See [SECURITY.md](SECURITY.md) for comprehensive security documentation.
-
-### Quick Security Checklist
+### Security Best Practices
 
 - ✅ Never commit your `config.json` or `.env` files with real API tokens
-- ✅ Set secure file permissions: `chmod 600 .env`
+- ✅ Set secure file permissions locally: `chmod 600 .env`
 - ✅ Keep your API token secure and rotate it regularly (every 90 days)
-- ✅ Use environment variables in production
+- ✅ Use Railway environment variables in production
 - ✅ Docker images run as non-root user (`nodejs`) for security
 - ✅ Secrets are not included in Docker image layers
 - ✅ Configuration validated with Zod schemas
-- ✅ HTTPS enforced in production
-- ✅ Security headers configured (see [SECURITY.md](SECURITY.md))
-- ✅ Rate limiting enabled
-- ✅ Regular security updates
-
-**For detailed security setup, authentication, SSL/TLS configuration, and hardening, see [SECURITY.md](SECURITY.md).**
+- ✅ Railway provides automatic HTTPS
 
 ## API Reference
 
@@ -515,11 +500,14 @@ npm test -- --reporter=verbose
 npm test src/__tests__/core.test.ts
 ```
 
-**DNS issues:**
-See [docs/DNS-HTTPS-SETUP.md](docs/DNS-HTTPS-SETUP.md) for comprehensive DNS troubleshooting.
+**Railway deployment issues:**
+```bash
+# Check Railway logs
+railway logs
 
-**Security issues:**
-See [SECURITY.md](SECURITY.md) for security troubleshooting and incident response.
+# Check deployment status
+railway status
+```
 
 ### Debug Mode
 
@@ -589,17 +577,20 @@ For issues or questions:
 - 📖 Check the documentation:
   - [Quick Start](QUICK-START.md)
   - [Docker Guide](DOCKER.md)
-  - [DNS & HTTPS Setup](docs/DNS-HTTPS-SETUP.md)
-  - [Deployment Guide](docs/DEPLOYMENT.md)
-  - [Security Guide](SECURITY.md)
 - 🔗 Review the [Raindrop.io API documentation](https://developer.raindrop.io/)
 - 📘 Check the [MCP protocol specification](https://modelcontextprotocol.io/)
+- 🚂 Check the [Railway documentation](https://docs.railway.app/)
 - 💬 Join discussions in GitHub Discussions
-- 🛡️ For security issues: security@darshanpania.me
 
 ## Changelog
 
-### v1.0.0 (Current)
+### v1.1.0 (Current)
+- 🚂 Railway deployment support with HTTP/SSE transport
+- 🌐 New `http-server.ts` for remote MCP connections
+- 🧪 Added tests for HTTP server (97 total tests)
+- 📝 Simplified documentation for Railway deployment
+
+### v1.0.0
 - ✨ Refactored into modular architecture (core, raindrop, server, index)
 - 🧪 Added comprehensive unit tests (85 tests with Vitest)
 - ✅ Input validation with Zod schemas
@@ -608,15 +599,9 @@ For issues or questions:
 - 🐳 Docker support with multi-stage builds
 - 📝 Comprehensive logging system with 5 levels
 - 🔧 Environment-based configuration
-- 🔐 Comprehensive security hardening
-- 🛡️ Complete security documentation
-- 📚 Complete documentation (Docker, DNS, Deployment, Security)
-- 🛠️ Support for all major Raindrop.io operations
-- 🌐 Production deployment guides
+- ️ Support for all major Raindrop.io operations
 - 🔨 Makefile for convenience commands
-- 🔒 SSL/TLS configuration guides
 - 📊 CI/CD with GitHub Actions
-- 🔄 Nginx reverse proxy configuration
 
 ## Acknowledgments
 

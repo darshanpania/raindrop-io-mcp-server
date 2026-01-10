@@ -1,7 +1,7 @@
 # Makefile for Raindrop MCP Server
 # Provides convenient commands for development and deployment
 
-.PHONY: help install dev build start test deploy rollback logs clean docker-dev docker-prod setup-server setup-ssl type-check
+.PHONY: help install dev dev-http build start start-http test deploy logs clean docker-dev docker-prod type-check railway-deploy railway-logs
 
 # Default target
 .DEFAULT_GOAL := help
@@ -12,28 +12,27 @@ help:
 	@echo ""
 	@echo "Development:"
 	@echo "  make install        - Install dependencies"
-	@echo "  make dev            - Start development server with hot reload"
+	@echo "  make dev            - Start stdio server with hot reload"
+	@echo "  make dev-http       - Start HTTP server with hot reload"
 	@echo "  make build          - Build TypeScript to JavaScript"
-	@echo "  make start          - Start production server"
+	@echo "  make start          - Start stdio server"
+	@echo "  make start-http     - Start HTTP server (Railway mode)"
 	@echo "  make test           - Run unit tests with Vitest"
 	@echo "  make test-watch     - Run tests in watch mode"
 	@echo "  make test-coverage  - Run tests with coverage report"
 	@echo "  make type-check     - Run TypeScript type checking"
 	@echo ""
-	@echo "Docker:"
+	@echo "Docker (Local Development):"
 	@echo "  make docker-dev     - Start Docker development environment"
 	@echo "  make docker-prod    - Start Docker production environment"
 	@echo "  make docker-build   - Build Docker image"
 	@echo "  make docker-stop    - Stop Docker containers"
 	@echo "  make docker-logs    - View Docker logs"
 	@echo ""
-	@echo "Deployment:"
-	@echo "  make setup-server   - Setup production server (run once)"
-	@echo "  make setup-ssl      - Setup SSL certificates"
-	@echo "  make deploy         - Deploy to production"
-	@echo "  make rollback       - Rollback to previous deployment"
-	@echo "  make logs           - View production logs"
-	@echo "  make test-deploy    - Test production deployment"
+	@echo "Railway Deployment:"
+	@echo "  make railway-deploy - Deploy to Railway"
+	@echo "  make railway-logs   - View Railway logs"
+	@echo "  make railway-status - Check Railway deployment status"
 	@echo ""
 	@echo "Maintenance:"
 	@echo "  make clean          - Clean build artifacts"
@@ -45,20 +44,30 @@ install:
 	@echo "Installing dependencies..."
 	npm install
 
-## dev: Start development server with hot reload
+## dev: Start stdio development server with hot reload
 dev:
-	@echo "Starting development server..."
+	@echo "Starting stdio development server..."
 	npm run dev
+
+## dev-http: Start HTTP development server with hot reload
+dev-http:
+	@echo "Starting HTTP development server..."
+	npm run dev:http
 
 ## build: Build TypeScript to JavaScript
 build:
 	@echo "Building application..."
 	npm run build
 
-## start: Start production server
+## start: Start stdio server
 start: build
-	@echo "Starting production server..."
+	@echo "Starting stdio server..."
 	npm start
+
+## start-http: Start HTTP server (Railway mode)
+start-http: build
+	@echo "Starting HTTP server..."
+	npm run start:http
 
 ## test: Run unit tests
 test:
@@ -116,67 +125,23 @@ docker-logs:
 	@echo "Viewing Docker logs..."
 	docker-compose logs -f
 
-## setup-server: Setup production server
-setup-server:
-	@echo "Setting up production server..."
-	@if [ -z "$$SERVER_HOST" ] || [ -z "$$SERVER_USER" ]; then \
-		echo "Error: SERVER_HOST and SERVER_USER must be set in .env"; \
-		exit 1; \
-	fi
-	chmod +x scripts/setup-server.sh
-	scp scripts/setup-server.sh $$SERVER_USER@$$SERVER_HOST:/tmp/
-	@echo "Now SSH to your server and run: sudo bash /tmp/setup-server.sh"
+## railway-deploy: Deploy to Railway
+railway-deploy: build
+	@echo "Deploying to Railway..."
+	@command -v railway >/dev/null 2>&1 || { echo "Error: Railway CLI not installed. Run: brew install railway"; exit 1; }
+	railway up
 
-## setup-ssl: Setup SSL certificates
-setup-ssl:
-	@echo "Setting up SSL certificates..."
-	@if [ -z "$$SERVER_HOST" ] || [ -z "$$SERVER_USER" ] || [ -z "$$SSL_EMAIL" ]; then \
-		echo "Error: SERVER_HOST, SERVER_USER, and SSL_EMAIL must be set in .env"; \
-		exit 1; \
-	fi
-	chmod +x scripts/setup-ssl.sh
-	scp scripts/setup-ssl.sh $$SERVER_USER@$$SERVER_HOST:/tmp/
-	@echo "Now SSH to your server and run: sudo bash /tmp/setup-ssl.sh $$DOMAIN $$SSL_EMAIL"
+## railway-logs: View Railway logs
+railway-logs:
+	@echo "Viewing Railway logs..."
+	@command -v railway >/dev/null 2>&1 || { echo "Error: Railway CLI not installed. Run: brew install railway"; exit 1; }
+	railway logs
 
-## deploy: Deploy to production
-deploy:
-	@echo "Deploying to production..."
-	@if [ ! -f .env ]; then \
-		echo "Error: .env file not found. Copy from .env.example and configure."; \
-		exit 1; \
-	fi
-	chmod +x scripts/deploy.sh
-	./scripts/deploy.sh production
-
-## rollback: Rollback to previous deployment
-rollback:
-	@echo "Rolling back deployment..."
-	@if [ ! -f .env ]; then \
-		echo "Error: .env file not found."; \
-		exit 1; \
-	fi
-	chmod +x scripts/rollback.sh
-	./scripts/rollback.sh
-
-## logs: View production logs
-logs:
-	@echo "Viewing production logs..."
-	@if [ ! -f .env ]; then \
-		echo "Error: .env file not found."; \
-		exit 1; \
-	fi
-	chmod +x scripts/logs.sh
-	./scripts/logs.sh
-
-## test-deploy: Test production deployment
-test-deploy:
-	@echo "Testing production deployment..."
-	@if [ -z "$$SERVER_HOST" ]; then \
-		echo "Error: SERVER_HOST must be set in .env"; \
-		exit 1; \
-	fi
-	chmod +x scripts/test-deployment.sh
-	./scripts/test-deployment.sh https://$$SERVER_HOST
+## railway-status: Check Railway deployment status
+railway-status:
+	@echo "Checking Railway status..."
+	@command -v railway >/dev/null 2>&1 || { echo "Error: Railway CLI not installed. Run: brew install railway"; exit 1; }
+	railway status
 
 ## clean: Clean build artifacts
 clean:
@@ -184,7 +149,6 @@ clean:
 	rm -rf build/
 	rm -rf node_modules/
 	rm -rf coverage/
-	rm -rf nginx/logs/*.log
 	@echo "Clean complete"
 
 ## update: Update dependencies

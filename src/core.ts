@@ -173,7 +173,20 @@ export const ConfigSchema = z.object({
 export type Config = z.infer<typeof ConfigSchema>;
 
 /**
- * Load configuration from config.json or environment variables
+ * Create configuration with a user-provided token (for HTTP/SSE mode)
+ * Each user provides their own Raindrop.io API token
+ */
+export function createConfigWithToken(raindropApiToken: string): Config {
+  return {
+    raindropApiToken,
+    defaultCollection: parseInt(process.env.DEFAULT_COLLECTION || '-1', 10),
+    maxResults: parseInt(process.env.MAX_RESULTS || '50', 10),
+    requestTimeout: parseInt(process.env.REQUEST_TIMEOUT || '30000', 10),
+  };
+}
+
+/**
+ * Load configuration from config.json or environment variables (for stdio mode)
  */
 export function loadConfig(logger: Logger): Config {
   let rawConfig: any = {};

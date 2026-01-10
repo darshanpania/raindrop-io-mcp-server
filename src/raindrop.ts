@@ -74,7 +74,9 @@ export class RaindropClient {
     this.axiosClient = axios.create({
       baseURL: 'https://api.raindrop.io/rest/v1',
       headers: {
-        'Authorization': `Bearer ${this.config.raindropApiToken}`,
+        'Authorization': this.config.raindropApiToken.startsWith('Bearer ') 
+          ? this.config.raindropApiToken 
+          : `Bearer ${this.config.raindropApiToken}`,
         'Content-Type': 'application/json',
       },
       timeout: this.config.requestTimeout,
@@ -83,10 +85,13 @@ export class RaindropClient {
     // Add request interceptor for logging
     this.axiosClient.interceptors.request.use(
       (config) => {
-        this.logger.trace('API Request', {
+        this.logger.info('API Request', {
           method: config.method,
           url: config.url,
           params: config.params,
+          hasAuth: !!config.headers?.Authorization,
+          authPreview: (config.headers?.Authorization as string)?.substring(0, 30) || 'none',
+          headers: Object.keys(config.headers || {}),
         });
         return config;
       },
@@ -115,6 +120,10 @@ export class RaindropClient {
           status: apiError.statusCode,
           message: apiError.message,
           url: apiError.url,
+          responseData: error.response?.data,
+          requestHeaders: {
+            hasAuth: !!error.config?.headers?.Authorization,
+          },
         });
         return Promise.reject(apiError);
       }

@@ -1,33 +1,25 @@
 # Quick Start Guide - Raindrop MCP Server
 
-## TL;DR - Deploy in 15 Minutes
+## TL;DR - Deploy to Railway in 5 Minutes
 
 ```bash
 # 1. Clone and setup
 git clone https://github.com/darshanpania/raindrop-mcp-remote.git
 cd raindrop-mcp-remote
-chmod +x scripts/*.sh
 
-# 2. Configure
-cp .env.example .env
-vim .env  # Add your tokens and server details
+# 2. Install Railway CLI
+brew install railway  # or: npm i -g @railway/cli
 
-# 3. Setup server (one-time)
-scp scripts/setup-server.sh user@your-server:/tmp/
-ssh user@your-server 'sudo bash /tmp/setup-server.sh'
+# 3. Login and deploy
+railway login
+railway init
+railway up
 
-# 4. Configure DNS (point raindrop.darshanpania.me to your server)
-# Wait for DNS propagation (5-60 minutes)
+# 4. Set environment variables in Railway dashboard
+# RAINDROP_API_TOKEN=your-token-here
 
-# 5. Setup SSL
-scp scripts/setup-ssl.sh user@your-server:/tmp/
-ssh user@your-server 'sudo bash /tmp/setup-ssl.sh raindrop.darshanpania.me your-email@example.com'
-
-# 6. Deploy
-./scripts/deploy.sh production
-
-# 7. Verify
-curl https://raindrop.darshanpania.me/health | jq
+# 5. Verify
+curl https://your-app.railway.app/health | jq
 ```
 
 ## Local Development (Docker)
@@ -51,43 +43,43 @@ curl http://localhost:3000/health | jq
 npm install
 
 # Add your API token
-cp config.json.template config.json
-vim config.json  # Add your Raindrop API token
+cp .env.example .env
+vim .env  # Add your Raindrop API token
 
-# Start development server with hot reload
+# Start HTTP server (Railway mode)
+npm run dev:http
+
+# Or start stdio server (local MCP mode)
 npm run dev
-
-# In another terminal, test
-curl http://localhost:3000/health | jq
 ```
 
 ## What You Need
 
 ### Before Starting
 
-1. **Server**: Ubuntu 20.04+ with 1GB RAM, 10GB disk
-2. **Raindrop API Token**: Get from https://app.raindrop.io/settings/integrations
-3. **Domain**: raindrop.darshanpania.me or your own domain
-4. **SSH Access**: To your server with key-based authentication
+1. **Raindrop API Token**: Get from https://app.raindrop.io/settings/integrations
+2. **Railway Account**: Sign up at https://railway.app (free tier available)
 
 ### Tools
 
 - Node.js 18+
-- Docker & Docker Compose
-- Git
-- SSH client
+- Railway CLI (for deployment)
+- Docker & Docker Compose (optional, for local dev)
 
 ## Project Structure
 
 ```
 raindrop-mcp-remote/
-├── src/index.ts              # Main application
-├── scripts/                  # Deployment scripts
-├── nginx/                    # Nginx configuration
-├── docs/                     # Documentation
-├── Dockerfile                # Production container
-├── docker-compose.yml        # Production setup
-└── .env.example              # Environment template
+├── src/
+│   ├── index.ts          # Stdio MCP server (local use)
+│   ├── http-server.ts    # HTTP/SSE server (Railway)
+│   ├── server.ts         # MCP server logic
+│   ├── raindrop.ts       # Raindrop API client
+│   └── core.ts           # Logger, Config, Cache
+├── Dockerfile.railway    # Railway deployment
+├── railway.json          # Railway configuration
+├── docker-compose.yml    # Local Docker setup
+└── .env.example          # Environment template
 ```
 
 ## Environment Variables
@@ -97,133 +89,128 @@ raindrop-mcp-remote/
 RAINDROP_API_TOKEN=your-token-here
 
 # Optional
+PORT=3000                 # Railway sets this automatically
 DEFAULT_COLLECTION=-1     # -1 = Unsorted
 MAX_RESULTS=50            # Results per query
-LOG_LEVEL=info            # debug, info, warn, error
+LOG_LEVEL=info            # error, warn, info, debug, trace
 ```
 
-## Available Endpoints
+## Available Endpoints (HTTP Mode)
 
 ```
-https://raindrop.darshanpania.me/
-├── /health      # Full health check
-├── /ready       # Readiness probe
-├── /live        # Liveness probe
-├── /metrics     # Performance metrics
-└── /mcp         # MCP protocol endpoint
+https://your-app.railway.app/
+├── /           # Health check (same as /health)
+├── /health     # Full health check
+├── /ready      # Readiness probe
+├── /sse        # SSE endpoint for MCP connections
+└── /messages   # POST endpoint for MCP messages
 ```
 
-## Common Commands
+## Railway Deployment
+
+### First Time Setup
 
 ```bash
+# Install Railway CLI
+brew install railway
+# or: npm i -g @railway/cli
+
+# Login
+railway login
+
+# Initialize project
+railway init
+
 # Deploy
-./scripts/deploy.sh production
+railway up
+```
 
-# View logs
-./scripts/logs.sh
+### Set Environment Variables
 
-# Test deployment
-./scripts/test-deployment.sh https://raindrop.darshanpania.me
+In Railway dashboard:
+1. Go to your project → Variables
+2. Add `RAINDROP_API_TOKEN` with your token
+3. Optionally add `LOG_LEVEL=info`
 
-# Rollback
-./scripts/rollback.sh
+### Redeploy After Changes
 
-# Local development
-npm run dev
+```bash
+railway up
 ```
 
 ## Health Check
 
 ```bash
 # Check if service is healthy
-curl https://raindrop.darshanpania.me/health | jq
+curl https://your-app.railway.app/health | jq
 
 # Expected response
 {
   "status": "healthy",
-  "services": {
-    "mcpServer": "up",
-    "raindropApi": "up"
-  }
+  "service": "raindrop-mcp-server",
+  "version": "1.0.0",
+  "timestamp": "2024-01-10T12:00:00.000Z"
 }
+```
+
+## Common Commands
+
+```bash
+# Local development (HTTP mode for testing)
+npm run dev:http
+
+# Local development (stdio mode)
+npm run dev
+
+# Build
+npm run build
+
+# Run tests
+npm test
+
+# Deploy to Railway
+railway up
+
+# View Railway logs
+railway logs
 ```
 
 ## Troubleshooting
 
 ### Service not responding
 ```bash
-# Check container status
-ssh user@server 'cd /opt/raindrop-mcp/current && docker-compose ps'
+# Check Railway logs
+railway logs
 
-# View logs
-./scripts/logs.sh
-
-# Restart
-ssh user@server 'cd /opt/raindrop-mcp/current && docker-compose restart'
+# Check deployment status
+railway status
 ```
 
-### SSL issues
+### API token issues
 ```bash
-# Check certificate
-ssh user@server 'sudo certbot certificates'
+# Verify token is set in Railway
+railway variables
 
-# Renew certificate
-ssh user@server 'sudo certbot renew'
+# Test token locally
+curl -H "Authorization: Bearer YOUR_TOKEN" https://api.raindrop.io/rest/v1/user
 ```
 
-### DNS not working
+### Build failures
 ```bash
-# Check DNS
-dig raindrop.darshanpania.me
+# Build locally first
+npm run build
 
-# Wait for propagation (can take up to 48 hours)
-# Use https://dnschecker.org to check globally
+# Check for TypeScript errors
+npm run type-check
 ```
 
 ## Need Help?
 
-- **Full Guide**: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)
-- **DNS & SSL**: [docs/DNS-HTTPS-SETUP.md](docs/DNS-HTTPS-SETUP.md)
-- **Production Ops**: [docs/PRODUCTION-README.md](docs/PRODUCTION-README.md)
-- **Checklist**: [DEPLOYMENT-CHECKLIST.md](DEPLOYMENT-CHECKLIST.md)
+- **Docker Guide**: [DOCKER.md](DOCKER.md)
+- **Security Guide**: [SECURITY.md](SECURITY.md)
 - **Issues**: https://github.com/darshanpania/raindrop-mcp-remote/issues
-- **Email**: admin@darshanpania.me
-
-## GitHub Actions (Automated)
-
-### Setup Once
-
-1. Go to repository settings → Secrets
-2. Add required secrets (see docs/DEPLOYMENT.md)
-3. Push to `main` branch
-4. GitHub Actions automatically deploys
-
-### Monitor
-
-- View at: https://github.com/darshanpania/raindrop-mcp-remote/actions
-- Email notifications for failures
-- Automatic rollback on failure
-
-## Next Steps
-
-After deployment:
-
-1. ✅ Set up monitoring (UptimeRobot, Pingdom)
-2. ✅ Configure alerts for downtime
-3. ✅ Bookmark health check URL
-4. ✅ Test MCP integration with Poke
-5. ✅ Review logs weekly
-6. ✅ Update dependencies monthly
-
-## Production URL
-
-**Live Instance**: https://raindrop.darshanpania.me
-
-Test it:
-```bash
-curl https://raindrop.darshanpania.me/health | jq
-```
+- **Railway Docs**: https://docs.railway.app
 
 ---
 
-**Ready to deploy?** Start with the [Deployment Checklist](DEPLOYMENT-CHECKLIST.md)!
+**Ready to deploy?** Run `railway up` and you're live!
