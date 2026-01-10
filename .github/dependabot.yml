@@ -8,9 +8,6 @@ updates:
     open-pull-requests-limit: 10
     reviewers:
       - "darshanpania"
-    labels:
-      - "dependencies"
-      - "npm"
     commit-message:
       prefix: "chore"
       include: "scope"
@@ -23,22 +20,5 @@ updates:
     open-pull-requests-limit: 5
     reviewers:
       - "darshanpania"
-    labels:
-      - "dependencies"
-      - "github-actions"
-    commit-message:
-      prefix: "chore"
-
-  # Enable version updates for Docker
-  - package-ecosystem: "docker"
-    directory: "/"
-    schedule:
-      interval: "weekly"
-    open-pull-requests-limit: 5
-    reviewers:
-      - "darshanpania"
-    labels:
-      - "dependencies"
-      - "docker"
     commit-message:
       prefix: "chore"
