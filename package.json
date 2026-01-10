@@ -8,6 +8,7 @@
     "build": "tsc",
     "dev": "tsx watch src/index.ts",
     "start": "node build/index.js",
+    "health-check": "node build/health.js",
     "type-check": "tsc --noEmit",
     "prepare": "npm run build"
   },
