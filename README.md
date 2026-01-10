@@ -19,7 +19,10 @@ This MCP server enables AI assistants to:
 - 🔍 Advanced search capabilities
 - ⚡ Fast and efficient API integration
 - 🔐 Secure authentication
-- 🐳 Docker support for easy deployment
+- 📝 Comprehensive logging with multiple levels
+- 🐳 Docker support with multi-stage builds
+- 🔧 Environment-based configuration
+- ✅ Zod schema validation
 
 ## Prerequisites
 
@@ -29,26 +32,39 @@ This MCP server enables AI assistants to:
 
 ## Installation
 
-### Option 1: Docker (Recommended)
+### Option 1: Using Docker (Recommended)
 
-The easiest way to get started is using Docker:
+1. Clone this repository:
+   ```bash
+   git clone https://github.com/darshanpania/raindrop-mcp-remote.git
+   cd raindrop-mcp-remote
+   ```
 
-```bash
-# Clone the repository
-git clone https://github.com/darshanpania/raindrop-mcp-remote.git
-cd raindrop-mcp-remote
+2. Create your environment file:
+   ```bash
+   cp .env.example .env
+   ```
 
-# Configure environment
-cp .env.example .env
-# Edit .env and add your RAINDROP_API_TOKEN
+3. Edit `.env` and add your Raindrop.io API token:
+   ```bash
+   RAINDROP_API_TOKEN=your-api-token-here
+   ```
 
-# Build and run with Docker Compose
-docker-compose up -d
-```
+4. Build and run with Docker Compose:
+   ```bash
+   # Production mode
+   docker-compose up -d
 
-See [DOCKER.md](DOCKER.md) for complete Docker documentation.
+   # Development mode with hot-reload
+   docker-compose --profile dev up raindrop-mcp-dev
+   ```
 
-### Option 2: Local Installation
+5. View logs:
+   ```bash
+   docker-compose logs -f raindrop-mcp
+   ```
+
+### Option 2: Manual Installation
 
 1. Clone this repository:
    ```bash
@@ -61,13 +77,18 @@ See [DOCKER.md](DOCKER.md) for complete Docker documentation.
    npm install
    ```
 
-3. Configure your API credentials:
-   - Copy `config.json.template` to `config.json`
-   - Add your Raindrop.io API token to `config.json`
-   ```json
-   {
-     "raindropApiToken": "your-api-token-here"
-   }
+3. Configure your API credentials (choose one method):
+   
+   **Method A: Using config.json**
+   ```bash
+   cp config.json.template config.json
+   # Edit config.json with your API token
+   ```
+   
+   **Method B: Using environment variables**
+   ```bash
+   cp .env.example .env
+   # Edit .env with your API token
    ```
 
 4. Build the project:
@@ -81,24 +102,49 @@ See [DOCKER.md](DOCKER.md) for complete Docker documentation.
 
 #### With Docker
 ```bash
+# Start the server
 docker-compose up -d
-docker-compose logs -f raindrop-mcp
+
+# Stop the server
+docker-compose down
+
+# Restart the server
+docker-compose restart
+
+# View logs
+docker-compose logs -f
 ```
 
-#### With Node.js
+#### Without Docker
 ```bash
+# Production mode
 npm start
-```
 
-### Development Mode
-
-```bash
+# Development mode with hot-reload
 npm run dev
 ```
 
 ### Using with Poke
 
-#### Docker Setup
+Add this server to your Poke MCP configuration:
+
+#### For stdio transport (default):
+```json
+{
+  "mcpServers": {
+    "raindrop": {
+      "command": "node",
+      "args": ["/path/to/raindrop-mcp-remote/build/index.js"],
+      "env": {
+        "RAINDROP_API_TOKEN": "your-api-token-here",
+        "LOG_LEVEL": "info"
+      }
+    }
+  }
+}
+```
+
+#### For Docker-based deployment:
 ```json
 {
   "mcpServers": {
@@ -116,49 +162,79 @@ npm run dev
 }
 ```
 
-#### Local Setup
-```json
-{
-  "mcpServers": {
-    "raindrop": {
-      "command": "node",
-      "args": ["/path/to/raindrop-mcp-remote/build/index.js"],
-      "env": {
-        "RAINDROP_API_TOKEN": "your-api-token-here"
-      }
-    }
-  }
-}
-```
-
 ## Available Tools
 
 Once connected, your AI assistant will have access to:
 
-- `search_bookmarks` - Search through your bookmarks
-- `get_collections` - List all collections
-- `get_bookmark` - Get details of a specific bookmark
-- `create_bookmark` - Save a new bookmark
-- `get_tags` - List all tags
-- `filter_by_tag` - Filter bookmarks by tag
+- **`search_bookmarks`** - Search through your bookmarks
+  - Parameters: `query` (required), `collectionId` (optional)
+  
+- **`get_collections`** - List all collections
+  - No parameters required
+  
+- **`get_bookmark`** - Get details of a specific bookmark
+  - Parameters: `bookmarkId` (required)
+  
+- **`create_bookmark`** - Save a new bookmark
+  - Parameters: `url` (required), `title` (required), `tags` (optional), `note` (optional), `collectionId` (optional)
+  
+- **`get_tags`** - List all tags
+  - No parameters required
+  
+- **`filter_by_tag`** - Filter bookmarks by tag
+  - Parameters: `tag` (required)
 
 ## Configuration
 
 ### Environment Variables
 
-| Variable | Description | Default | Required |
-|----------|-------------|---------|----------|
-| `RAINDROP_API_TOKEN` | Your Raindrop.io API token | - | ✅ Yes |
-| `DEFAULT_COLLECTION` | Default collection ID for bookmarks | `-1` | ❌ No |
-| `MAX_RESULTS` | Maximum search results | `50` | ❌ No |
+The server can be configured using environment variables (see `.env.example` for all options):
 
-### config.json (Alternative)
+**Required:**
+- `RAINDROP_API_TOKEN` - Your Raindrop.io API token
 
-The `config.json` file supports the following options:
+**Optional:**
+- `NODE_ENV` - Environment mode (development/production) - default: `production`
+- `LOG_LEVEL` - Logging level (error/warn/info/debug/trace) - default: `info`
+- `DEFAULT_COLLECTION` - Default collection ID for new bookmarks - default: `-1` (Unsorted)
+- `MAX_RESULTS` - Maximum results per request - default: `50`
+- `REQUEST_TIMEOUT` - API request timeout in ms - default: `30000`
+- `LOG_JSON` - Use JSON log format - default: `false`
+- `LOG_TIMESTAMPS` - Include timestamps in logs - default: `true`
 
-- `raindropApiToken` - Your Raindrop.io API token (required)
-- `defaultCollection` - Default collection ID for new bookmarks (optional)
-- `maxResults` - Maximum number of results to return (default: 50)
+### Configuration File
+
+Alternatively, use `config.json` (environment variables take precedence):
+
+```json
+{
+  "raindropApiToken": "your-api-token-here",
+  "defaultCollection": -1,
+  "maxResults": 50,
+  "requestTimeout": 30000
+}
+```
+
+### Logging Levels
+
+The server supports multiple logging levels for comprehensive debugging:
+
+- **`error`** - Only critical error messages
+- **`warn`** - Warnings and errors
+- **`info`** - General information (default, recommended for production)
+- **`debug`** - Detailed debugging information including tool calls
+- **`trace`** - Very verbose, includes API requests/responses
+
+Set via environment variable:
+```bash
+LOG_LEVEL=debug npm start
+```
+
+Or in docker-compose.yml:
+```yaml
+environment:
+  - LOG_LEVEL=debug
+```
 
 ## Development
 
@@ -167,58 +243,62 @@ The `config.json` file supports the following options:
 ```
 raindrop-mcp-remote/
 ├── src/
-│   └── index.ts             # Main MCP server implementation
-├── config.json              # Configuration file (gitignored)
-├── config.json.template     # Configuration template
-├── .env.example             # Environment variables template
-├── Dockerfile               # Docker image definition
-├── docker-compose.yml       # Docker Compose configuration
-├── package.json             # Project dependencies
-├── tsconfig.json            # TypeScript configuration
-├── DOCKER.md               # Docker documentation
-└── README.md               # This file
+│   └── index.ts              # Main MCP server implementation
+├── build/                    # Compiled JavaScript (gitignored)
+├── logs/                     # Log files (gitignored)
+├── .env                      # Environment variables (gitignored)
+├── .env.example              # Environment template
+├── config.json               # Configuration file (gitignored)
+├── config.json.template      # Configuration template
+├── Dockerfile                # Multi-stage Docker build
+├── docker-compose.yml        # Docker Compose configuration
+├── .dockerignore             # Docker build exclusions
+├── package.json              # Project dependencies
+├── tsconfig.json             # TypeScript configuration
+└── README.md                 # This file
 ```
 
 ### Building
 
 ```bash
+# Build TypeScript
 npm run build
-```
 
-### Type Checking
-
-```bash
+# Type checking only
 npm run type-check
+
+# Development mode with watch
+npm run dev
 ```
 
-### Running Tests
+### Docker Development
 
 ```bash
-# Coming soon
-npm test
+# Build Docker image
+docker build -t raindrop-mcp-remote .
+
+# Run development container with hot-reload
+docker-compose --profile dev up raindrop-mcp-dev
+
+# Access container shell
+docker-compose exec raindrop-mcp sh
+
+# Rebuild after changes
+docker-compose up --build
 ```
 
-## Deployment
+### Docker Multi-Stage Build
 
-### Docker Production Deployment
+The Dockerfile uses a multi-stage build for optimization:
 
-For production deployment with Docker:
+1. **Builder stage**: Installs dependencies and compiles TypeScript
+2. **Production stage**: Creates minimal image with only runtime dependencies
 
-1. Set up environment variables securely
-2. Configure resource limits in `docker-compose.yml`
-3. Enable log rotation
-4. Set up monitoring and health checks
-
-See [DOCKER.md](DOCKER.md) for detailed production deployment instructions.
-
-### Cloud Deployment
-
-The Docker container can be deployed to:
-- AWS ECS/Fargate
-- Google Cloud Run
-- Azure Container Instances
-- Any Kubernetes cluster
-- DigitalOcean App Platform
+Benefits:
+- Smaller final image size (~200MB vs ~1GB)
+- Faster deployment and startup
+- Improved security (no dev dependencies in production)
+- Better layer caching
 
 ## API Reference
 
@@ -228,34 +308,80 @@ This server uses the Raindrop.io API v1. For more information:
 
 ## Security
 
-- ⚠️ Never commit your `config.json` or `.env` file with real API tokens
-- 🔑 Keep your API token secure and rotate it regularly
-- 🌍 Use environment variables in production
-- 🐳 Docker container runs as non-root user for security
-- 🔒 Use Docker secrets for sensitive data in production
+- ✅ Never commit your `config.json` or `.env` files with real API tokens
+- ✅ Keep your API token secure and rotate it regularly
+- ✅ Use environment variables in production
+- ✅ Docker images run as non-root user (`nodejs`) for security
+- ✅ Secrets are not included in Docker image layers
+- ✅ Configuration validated with Zod schemas
 
 ## Troubleshooting
 
 ### Common Issues
 
-**API Token Error**
+**Server not starting:**
 ```bash
-# Check if token is set
-docker-compose exec raindrop-mcp env | grep RAINDROP
-```
-
-**Container Won't Start**
-```bash
-# View logs
+# Check logs
 docker-compose logs raindrop-mcp
+
+# Verify environment variables
+docker-compose config
 ```
 
-**Connection Issues**
-- Verify your Raindrop.io API token is valid
-- Check network connectivity
-- Ensure the container is running
+**API token errors:**
+```bash
+# Test your token directly
+curl -H "Authorization: Bearer YOUR_TOKEN" https://api.raindrop.io/rest/v1/user
+```
 
-See [DOCKER.md](DOCKER.md) for more troubleshooting tips.
+**Build failures:**
+```bash
+# Clean and rebuild
+npm run build
+# or
+docker-compose build --no-cache
+```
+
+### Debug Mode
+
+Enable detailed logging to troubleshoot issues:
+```bash
+# Docker
+docker-compose up -e LOG_LEVEL=debug
+
+# Node
+LOG_LEVEL=debug npm start
+```
+
+## Performance Tips
+
+1. **Use appropriate log levels** - `info` for production, `debug` for troubleshooting
+2. **Adjust MAX_RESULTS** - Lower values for faster responses
+3. **Resource limits** - Configure in docker-compose.yml based on your needs
+4. **Docker optimization** - Multi-stage builds reduce image size
+5. **Caching** - Consider implementing Redis caching for frequent queries (future enhancement)
+
+## Deployment
+
+### Docker Production Deployment
+
+For production deployment:
+
+1. Set environment variables securely (use Docker secrets or encrypted env files)
+2. Configure resource limits in `docker-compose.yml`
+3. Enable log rotation
+4. Set up monitoring and health checks
+5. Use reverse proxy (nginx/traefik) if exposing HTTP endpoints
+
+### Cloud Deployment
+
+The Docker container can be easily deployed to:
+- **AWS ECS/Fargate** - Elastic Container Service
+- **Google Cloud Run** - Serverless containers
+- **Azure Container Instances** - Quick container deployment
+- **Kubernetes** - Any K8s cluster
+- **DigitalOcean App Platform** - Simple container hosting
+- **Fly.io** - Edge deployment
 
 ## Contributing
 
@@ -264,10 +390,12 @@ Contributions are welcome! Please feel free to submit a Pull Request.
 ### Development Setup
 
 1. Fork the repository
-2. Create a feature branch
+2. Create your feature branch (`git checkout -b feature/AmazingFeature`)
 3. Make your changes
-4. Test with Docker: `docker-compose up --build`
-5. Submit a pull request
+4. Test locally and with Docker: `docker-compose --profile dev up`
+5. Commit your changes (`git commit -m 'Add some AmazingFeature'`)
+6. Push to the branch (`git push origin feature/AmazingFeature`)
+7. Open a Pull Request
 
 ## Roadmap
 
@@ -276,8 +404,11 @@ Contributions are welcome! Please feel free to submit a Pull Request.
 - [ ] Batch operations support
 - [ ] Advanced filtering options
 - [ ] Unit and integration tests
-- [ ] CI/CD pipeline
-- [ ] Prometheus metrics
+- [ ] CI/CD pipeline (GitHub Actions)
+- [ ] Prometheus metrics and monitoring
+- [ ] Response caching with Redis
+- [ ] Rate limiting
+- [ ] HTTP transport mode (in addition to stdio)
 
 ## License
 
@@ -286,16 +417,28 @@ MIT License - feel free to use this project for your own purposes.
 ## Support
 
 For issues or questions:
-- 📝 Open an issue on GitHub
-- 📖 Check the [DOCKER.md](DOCKER.md) for Docker-specific help
-- 🔗 Review the [Raindrop.io API documentation](https://developer.raindrop.io/)
-- 📘 Check the [MCP protocol specification](https://modelcontextprotocol.io/)
+- 📝 Open an issue on [GitHub](https://github.com/darshanpania/raindrop-mcp-remote/issues)
+- 📖 Check the [Raindrop.io API documentation](https://developer.raindrop.io/)
+- 📘 Review the [MCP protocol specification](https://modelcontextprotocol.io/)
+- 💬 Join discussions in GitHub Discussions
+
+## Changelog
+
+### v1.0.0 (Current)
+- ✨ Initial release with complete MCP implementation
+- 🐳 Docker support with multi-stage builds
+- 📝 Comprehensive logging system with 5 levels
+- 🔧 Environment-based configuration
+- ✅ Zod schema validation
+- 🔐 Security hardening (non-root user)
+- 📚 Complete documentation
+- 🛠️ Support for all major Raindrop.io operations
 
 ## Acknowledgments
 
-- Built with the [Model Context Protocol SDK](https://github.com/modelcontextprotocol)
+- Built with the [Model Context Protocol SDK](https://github.com/modelcontextprotocol/typescript-sdk)
 - Powered by [Raindrop.io API](https://developer.raindrop.io/)
-- Inspired by the need for better AI-bookmark integration
+- Inspired by the need for better AI-bookmark integration workflows
 
 ---
 
