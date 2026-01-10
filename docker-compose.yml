@@ -1,0 +1,64 @@
+version: '3.8'
+
+services:
+  raindrop-mcp:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: production
+    image: raindrop-mcp-remote:latest
+    container_name: raindrop-mcp-server
+    
+    # Restart policy
+    restart: unless-stopped
+    
+    # Environment variables
+    environment:
+      # Raindrop API Token (required)
+      - RAINDROP_API_TOKEN=${RAINDROP_API_TOKEN}
+      
+      # Optional: Default collection ID
+      - DEFAULT_COLLECTION=${DEFAULT_COLLECTION:-1}
+      
+      # Node environment
+      - NODE_ENV=production
+    
+    # Optional: Mount config.json if you prefer file-based configuration
+    # Uncomment the volumes section below if using config.json
+    # volumes:
+    #   - ./config.json:/app/config.json:ro
+    
+    # Stdin/stdout configuration for MCP protocol
+    stdin_open: true
+    tty: true
+    
+    # Resource limits (optional but recommended)
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 512M
+        reservations:
+          cpus: '0.25'
+          memory: 256M
+    
+    # Logging configuration
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    
+    # Network configuration (if needed for inter-container communication)
+    # networks:
+    #   - mcp-network
+
+# Optional: Define custom network
+# networks:
+#   mcp-network:
+#     driver: bridge
+
+# Optional: Define volumes for persistent data
+# volumes:
+#   raindrop-data:
+#     driver: local
