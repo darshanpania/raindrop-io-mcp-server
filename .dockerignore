@@ -1,0 +1,66 @@
+# Node modules
+node_modules/
+npm-debug.log
+yarn-error.log
+package-lock.json
+yarn.lock
+pnpm-lock.yaml
+
+# Build output
+build/
+dist/
+*.js
+*.js.map
+*.d.ts
+!Dockerfile
+!Dockerfile.dev
+
+# Source control
+.git/
+.gitignore
+.gitattributes
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Environment files
+.env
+.env.local
+.env.*.local
+config.json
+
+# Documentation
+*.md
+!package.json
+
+# Testing
+coverage/
+.nyc_output/
+test/
+tests/
+*.test.ts
+*.test.js
+*.spec.ts
+*.spec.js
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Logs
+logs/
+*.log
+
+# Deployment
+deploy/
+scripts/deploy*.sh
+
+# Nginx config (copied separately)
+nginx/
+
+# Docker files (already in context)
+docker-compose*.yml
