@@ -1,6 +1,6 @@
 # Raindrop.io MCP Server
 
-A Model Context Protocol (MCP) server for accessing Raindrop.io bookmarks via HTTP/SSE transport. Deploy to Railway with automatic GitHub Actions CI/CD.
+A Model Context Protocol (MCP) server for accessing [Raindrop.io](https://raindrop.io) bookmarks via HTTP/SSE transport. Deploy to Railway with automatic GitHub Actions CI/CD.
 
 [![CI/CD Pipeline](https://github.com/darshanpania/raindrop-mcp-remote/actions/workflows/ci-cd.yml/badge.svg)](https://github.com/darshanpania/raindrop-mcp-remote/actions/workflows/ci-cd.yml)
 
@@ -11,6 +11,30 @@ Provides AI assistants access to:
 - Browse collections and tags
 - Create new bookmarks
 - Manage your bookmark library
+
+## MCP Configuration
+
+To use this MCP, add the following configuration:
+
+```json
+"raindrop": {
+      "disabled": false,
+      "headers": {
+        "Authorization": "Bearer YOUR_RAINDROP_TEST_TOKEN"
+      },
+      "url": "https://raindrop.darshanpania.me/mcp"
+    }
+```
+
+Replace `YOUR_RAINDROP_TEST_TOKEN` with your [Raindrop API token](https://app.raindrop.io/settings/integrations)
+
+## Use this MCP with Poke by Interaction
+
+To use this with AI Agents like [Poke by Interaction](https://poke.com), add the following: Poke Settings >> Connections >> Add Integration >> Create Custom Integration
+
+*Name*: Raindrop IO
+*URL*: https://raindrop.darshanpania.me/mcp
+*API Key*: Bearer YOUR_RAINDROP_TEST_TOKEN
 
 ## Quick Start
 
@@ -32,8 +56,8 @@ npm run dev:http
 ## Prerequisites
 
 - Node.js 18+
-- Raindrop API token: https://app.raindrop.io/settings/integrations
-- Railway account: https://railway.app (for production)
+- [Raindrop API token](https://app.raindrop.io/settings/integrations)
+- [Railway account](https://railway.app) (for production)
 
 ## Architecture
 
