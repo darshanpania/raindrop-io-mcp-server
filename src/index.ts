@@ -10,12 +10,15 @@ import {
 import axios, { AxiosInstance } from 'axios';
 import { readFileSync } from 'fs';
 import { z } from 'zod';
+import http from 'http';
 
 // Configuration interface
 interface Config {
   raindropApiToken: string;
   defaultCollection?: number;
   maxResults?: number;
+  healthCheckPort?: number;
+  logLevel?: 'debug' | 'info' | 'warn' | 'error';
 }
 
 // Raindrop API types
@@ -41,6 +44,149 @@ interface RaindropCollection {
 }
 
 /**
+ * Production logger with structured logging
+ */
+class Logger {
+  private level: string;
+  private levels = { debug: 0, info: 1, warn: 2, error: 3 };
+
+  constructor(level: string = 'info') {
+    this.level = level;
+  }
+
+  private log(level: string, message: string, meta?: any): void {
+    if (this.levels[level as keyof typeof this.levels] >= this.levels[this.level as keyof typeof this.levels]) {
+      const logEntry = {
+        timestamp: new Date().toISOString(),
+        level: level.toUpperCase(),
+        message,
+        ...meta,
+      };
+      
+      const output = process.env.NODE_ENV === 'production' 
+        ? JSON.stringify(logEntry)
+        : `[${logEntry.timestamp}] ${logEntry.level}: ${message} ${meta ? JSON.stringify(meta) : ''}`;
+      
+      if (level === 'error') {
+        console.error(output);
+      } else {
+        console.log(output);
+      }
+    }
+  }
+
+  debug(message: string, meta?: any): void {
+    this.log('debug', message, meta);
+  }
+
+  info(message: string, meta?: any): void {
+    this.log('info', message, meta);
+  }
+
+  warn(message: string, meta?: any): void {
+    this.log('warn', message, meta);
+  }
+
+  error(message: string, error?: any): void {
+    this.log('error', message, { error: error?.message, stack: error?.stack });
+  }
+}
+
+/**
+ * Health Check Server
+ */
+class HealthCheckServer {
+  private server: http.Server | null = null;
+  private logger: Logger;
+  private isHealthy: boolean = false;
+  private lastHealthCheck: Date | null = null;
+  private raindropApiHealthy: boolean = false;
+
+  constructor(private port: number, logger: Logger) {
+    this.logger = logger;
+  }
+
+  setHealthy(healthy: boolean): void {
+    this.isHealthy = healthy;
+    this.lastHealthCheck = new Date();
+  }
+
+  setRaindropApiHealthy(healthy: boolean): void {
+    this.raindropApiHealthy = healthy;
+  }
+
+  start(): void {
+    this.server = http.createServer((req, res) => {
+      // Health check endpoint
+      if (req.url === '/health' || req.url === '/healthz') {
+        const health = {
+          status: this.isHealthy && this.raindropApiHealthy ? 'healthy' : 'unhealthy',
+          timestamp: new Date().toISOString(),
+          lastCheck: this.lastHealthCheck?.toISOString() || null,
+          services: {
+            mcpServer: this.isHealthy ? 'up' : 'down',
+            raindropApi: this.raindropApiHealthy ? 'up' : 'down',
+          },
+          uptime: process.uptime(),
+          memory: process.memoryUsage(),
+        };
+
+        res.writeHead(this.isHealthy && this.raindropApiHealthy ? 200 : 503, {
+          'Content-Type': 'application/json',
+        });
+        res.end(JSON.stringify(health, null, 2));
+        return;
+      }
+
+      // Readiness check endpoint
+      if (req.url === '/ready') {
+        const ready = this.isHealthy && this.raindropApiHealthy;
+        res.writeHead(ready ? 200 : 503, {
+          'Content-Type': 'application/json',
+        });
+        res.end(JSON.stringify({ ready }));
+        return;
+      }
+
+      // Liveness check endpoint
+      if (req.url === '/live') {
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ alive: true }));
+        return;
+      }
+
+      // Metrics endpoint
+      if (req.url === '/metrics') {
+        const metrics = {
+          timestamp: new Date().toISOString(),
+          uptime: process.uptime(),
+          memory: process.memoryUsage(),
+          cpu: process.cpuUsage(),
+        };
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify(metrics, null, 2));
+        return;
+      }
+
+      // Default 404
+      res.writeHead(404, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ error: 'Not found' }));
+    });
+
+    this.server.listen(this.port, () => {
+      this.logger.info(`Health check server listening on port ${this.port}`);
+    });
+  }
+
+  stop(): void {
+    if (this.server) {
+      this.server.close();
+      this.logger.info('Health check server stopped');
+    }
+  }
+}
+
+/**
  * Raindrop.io MCP Server
  * 
  * Provides AI assistants with access to Raindrop.io bookmarks and collections
@@ -50,10 +196,20 @@ class RaindropMCPServer {
   private server: Server;
   private axiosClient: AxiosInstance;
   private config: Config;
+  private logger: Logger;
+  private healthCheckServer: HealthCheckServer | null = null;
 
   constructor() {
     // Load configuration
     this.config = this.loadConfig();
+    
+    // Initialize logger
+    this.logger = new Logger(this.config.logLevel || 'info');
+    this.logger.info('Initializing Raindrop MCP Server', {
+      version: '1.0.0',
+      nodeVersion: process.version,
+      environment: process.env.NODE_ENV || 'development',
+    });
 
     // Initialize Axios client for Raindrop API
     this.axiosClient = axios.create({
@@ -62,7 +218,43 @@ class RaindropMCPServer {
         'Authorization': `Bearer ${this.config.raindropApiToken}`,
         'Content-Type': 'application/json',
       },
+      timeout: 10000,
     });
+
+    // Add request/response interceptors for logging
+    this.axiosClient.interceptors.request.use(
+      (config) => {
+        this.logger.debug('Raindrop API request', {
+          method: config.method,
+          url: config.url,
+        });
+        return config;
+      },
+      (error) => {
+        this.logger.error('Raindrop API request error', error);
+        return Promise.reject(error);
+      }
+    );
+
+    this.axiosClient.interceptors.response.use(
+      (response) => {
+        this.logger.debug('Raindrop API response', {
+          status: response.status,
+          url: response.config.url,
+        });
+        if (this.healthCheckServer) {
+          this.healthCheckServer.setRaindropApiHealthy(true);
+        }
+        return response;
+      },
+      (error) => {
+        this.logger.error('Raindrop API response error', error);
+        if (this.healthCheckServer) {
+          this.healthCheckServer.setRaindropApiHealthy(false);
+        }
+        return Promise.reject(error);
+      }
+    );
 
     // Initialize MCP server
     this.server = new Server(
@@ -78,6 +270,14 @@ class RaindropMCPServer {
     );
 
     this.setupHandlers();
+    
+    // Initialize health check server if port is configured
+    if (this.config.healthCheckPort) {
+      this.healthCheckServer = new HealthCheckServer(
+        this.config.healthCheckPort,
+        this.logger
+      );
+    }
   }
 
   /**
@@ -86,7 +286,12 @@ class RaindropMCPServer {
   private loadConfig(): Config {
     try {
       const configFile = readFileSync('config.json', 'utf-8');
-      return JSON.parse(configFile);
+      const config = JSON.parse(configFile);
+      return {
+        ...config,
+        healthCheckPort: config.healthCheckPort || parseInt(process.env.HEALTH_CHECK_PORT || '3000'),
+        logLevel: config.logLevel || (process.env.LOG_LEVEL as any) || 'info',
+      };
     } catch (error) {
       // Fallback to environment variables
       const apiToken = process.env.RAINDROP_API_TOKEN;
@@ -96,7 +301,9 @@ class RaindropMCPServer {
       return {
         raindropApiToken: apiToken,
         defaultCollection: process.env.DEFAULT_COLLECTION ? parseInt(process.env.DEFAULT_COLLECTION) : undefined,
-        maxResults: 50,
+        maxResults: process.env.MAX_RESULTS ? parseInt(process.env.MAX_RESULTS) : 50,
+        healthCheckPort: parseInt(process.env.HEALTH_CHECK_PORT || '3000'),
+        logLevel: (process.env.LOG_LEVEL as any) || 'info',
       };
     }
   }
@@ -107,6 +314,7 @@ class RaindropMCPServer {
   private setupHandlers(): void {
     // List available tools
     this.server.setRequestHandler(ListToolsRequestSchema, async () => {
+      this.logger.debug('Listing available tools');
       return {
         tools: this.getTools(),
       };
@@ -114,7 +322,19 @@ class RaindropMCPServer {
 
     // Handle tool calls
     this.server.setRequestHandler(CallToolRequestSchema, async (request) => {
-      return await this.handleToolCall(request.params.name, request.params.arguments);
+      this.logger.info('Tool call received', {
+        tool: request.params.name,
+        hasArgs: !!request.params.arguments,
+      });
+      
+      try {
+        const result = await this.handleToolCall(request.params.name, request.params.arguments);
+        this.logger.info('Tool call completed', { tool: request.params.name });
+        return result;
+      } catch (error) {
+        this.logger.error('Tool call failed', error);
+        throw error;
+      }
     });
   }
 
@@ -244,6 +464,7 @@ class RaindropMCPServer {
           return await this.filterByTag(args.tag);
         
         default:
+          this.logger.warn('Unknown tool called', { tool: toolName });
           return {
             content: [
               {
@@ -254,6 +475,7 @@ class RaindropMCPServer {
           };
       }
     } catch (error: any) {
+      this.logger.error('Tool execution error', error);
       return {
         content: [
           {
@@ -292,6 +514,8 @@ class RaindropMCPServer {
       created: b.created,
     }));
 
+    this.logger.debug('Bookmarks search completed', { count: formatted.length, query });
+
     return {
       content: [
         {
@@ -315,6 +539,8 @@ class RaindropMCPServer {
       count: c.count,
     }));
 
+    this.logger.debug('Collections retrieved', { count: formatted.length });
+
     return {
       content: [
         {
@@ -331,6 +557,8 @@ class RaindropMCPServer {
   private async getBookmark(bookmarkId: number): Promise<any> {
     const response = await this.axiosClient.get(`/raindrop/${bookmarkId}`);
     const bookmark = response.data.item;
+
+    this.logger.debug('Bookmark retrieved', { bookmarkId });
 
     return {
       content: [
@@ -367,6 +595,11 @@ class RaindropMCPServer {
 
     const bookmark = response.data.item;
 
+    this.logger.info('Bookmark created', {
+      bookmarkId: bookmark._id,
+      title: bookmark.title,
+    });
+
     return {
       content: [
         {
@@ -383,6 +616,8 @@ class RaindropMCPServer {
   private async getTags(): Promise<any> {
     const response = await this.axiosClient.get('/tags');
     const tags = response.data.items;
+
+    this.logger.debug('Tags retrieved', { count: tags.length });
 
     return {
       content: [
@@ -413,6 +648,8 @@ class RaindropMCPServer {
       tags: b.tags,
     }));
 
+    this.logger.debug('Bookmarks filtered by tag', { tag, count: formatted.length });
+
     return {
       content: [
         {
@@ -424,15 +661,74 @@ class RaindropMCPServer {
   }
 
   /**
+   * Perform initial health check
+   */
+  private async performHealthCheck(): Promise<void> {
+    try {
+      this.logger.info('Performing initial health check...');
+      await this.axiosClient.get('/user');
+      this.logger.info('Health check passed - Raindrop API is accessible');
+      if (this.healthCheckServer) {
+        this.healthCheckServer.setHealthy(true);
+        this.healthCheckServer.setRaindropApiHealthy(true);
+      }
+    } catch (error) {
+      this.logger.error('Health check failed - Raindrop API is not accessible', error);
+      if (this.healthCheckServer) {
+        this.healthCheckServer.setHealthy(false);
+        this.healthCheckServer.setRaindropApiHealthy(false);
+      }
+    }
+  }
+
+  /**
    * Start the MCP server
    */
   async run(): Promise<void> {
-    const transport = new StdioServerTransport();
-    await this.server.connect(transport);
-    console.error('Raindrop MCP Server running on stdio');
+    try {
+      // Start health check server if configured
+      if (this.healthCheckServer) {
+        this.healthCheckServer.start();
+      }
+
+      // Perform initial health check
+      await this.performHealthCheck();
+
+      // Start MCP server
+      const transport = new StdioServerTransport();
+      await this.server.connect(transport);
+      
+      this.logger.info('Raindrop MCP Server started successfully', {
+        healthCheckPort: this.config.healthCheckPort,
+      });
+      
+      // Handle graceful shutdown
+      process.on('SIGTERM', () => this.shutdown());
+      process.on('SIGINT', () => this.shutdown());
+    } catch (error) {
+      this.logger.error('Failed to start MCP server', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Graceful shutdown
+   */
+  private async shutdown(): Promise<void> {
+    this.logger.info('Shutting down gracefully...');
+    
+    if (this.healthCheckServer) {
+      this.healthCheckServer.stop();
+    }
+    
+    this.logger.info('Shutdown complete');
+    process.exit(0);
   }
 }
 
 // Start the server
 const server = new RaindropMCPServer();
-server.run().catch(console.error);
+server.run().catch((error) => {
+  console.error('Fatal error:', error);
+  process.exit(1);
+});
