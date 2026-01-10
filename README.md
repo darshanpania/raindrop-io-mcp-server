@@ -18,12 +18,13 @@ This MCP server enables AI assistants to:
 - 🏷️ Tag-based organization
 - 🔍 Advanced search capabilities
 - ⚡ Fast and efficient API integration
-- 🔐 Secure authentication
+- 🔐 Secure authentication with comprehensive security features
 - 📝 Comprehensive logging with multiple levels
 - 🐳 Docker support with multi-stage builds
 - 🔧 Environment-based configuration
 - ✅ Zod schema validation
 - 🌐 Production-ready deployment guides
+- 🛡️ Security hardening and best practices
 
 ## Quick Links
 
@@ -31,6 +32,7 @@ This MCP server enables AI assistants to:
 - 🐳 [Docker Setup Guide](DOCKER.md) - Complete Docker deployment instructions
 - 🌐 [DNS Configuration](DNS.md) - Set up raindrop.darshanpania.me subdomain
 - 🚀 [Production Deployment](DEPLOYMENT.md) - Full production setup with SSL & Nginx
+- 🛡️ [Security Guide](SECURITY.md) - Comprehensive security documentation
 - 📖 [API Reference](https://developer.raindrop.io/) - Raindrop.io API documentation
 - 🔧 [MCP Protocol](https://modelcontextprotocol.io/) - Model Context Protocol spec
 
@@ -53,6 +55,7 @@ This MCP server enables AI assistants to:
 2. Create your environment file:
    ```bash
    cp .env.example .env
+   chmod 600 .env  # Secure file permissions
    ```
 
 3. Edit `.env` and add your Raindrop.io API token:
@@ -94,12 +97,14 @@ This MCP server enables AI assistants to:
    **Method A: Using config.json**
    ```bash
    cp config.json.template config.json
+   chmod 600 config.json
    # Edit config.json with your API token
    ```
    
-   **Method B: Using environment variables**
+   **Method B: Using environment variables (recommended)**
    ```bash
    cp .env.example .env
+   chmod 600 .env
    # Edit .env with your API token
    ```
 
@@ -219,8 +224,10 @@ The server can be configured using environment variables (see `.env.example` for
 - `DEFAULT_COLLECTION` - Default collection ID for new bookmarks - default: `-1` (Unsorted)
 - `MAX_RESULTS` - Maximum results per request - default: `50`
 - `REQUEST_TIMEOUT` - API request timeout in ms - default: `30000`
-- `LOG_JSON` - Use JSON log format - default: `false`
-- `LOG_TIMESTAMPS` - Include timestamps in logs - default: `true`
+- `ENABLE_RATE_LIMIT` - Enable rate limiting - default: `true`
+- `RATE_LIMIT_REQUESTS_PER_MINUTE` - Rate limit threshold - default: `60`
+
+**See `.env.example` for complete list of 50+ configuration options.**
 
 ### Configuration File
 
@@ -279,7 +286,8 @@ raindrop-mcp-remote/
 ├── README.md                 # This file
 ├── DOCKER.md                 # Docker documentation
 ├── DNS.md                    # DNS setup guide
-└── DEPLOYMENT.md             # Production deployment guide
+├── DEPLOYMENT.md             # Production deployment guide
+└── SECURITY.md               # Security documentation
 ```
 
 ### Building
@@ -332,8 +340,9 @@ Deploy to **raindrop.darshanpania.me** with full production setup:
 
 1. **Set up DNS** - See [DNS.md](DNS.md) for provider-specific instructions
 2. **Deploy to server** - Follow [DEPLOYMENT.md](DEPLOYMENT.md) for complete guide
-3. **Configure SSL** - Automatic with Let's Encrypt
-4. **Set up monitoring** - Logging and health checks included
+3. **Configure SSL** - Automatic with Let's Encrypt (see [SECURITY.md](SECURITY.md))
+4. **Security hardening** - Follow [SECURITY.md](SECURITY.md) for best practices
+5. **Set up monitoring** - Logging and health checks included
 
 **Quick Production Setup:**
 ```bash
@@ -341,6 +350,7 @@ Deploy to **raindrop.darshanpania.me** with full production setup:
 git clone https://github.com/darshanpania/raindrop-mcp-remote.git
 cd raindrop-mcp-remote
 cp .env.example .env
+chmod 600 .env
 # Edit .env with your token
 docker-compose up -d
 ```
@@ -362,21 +372,31 @@ The Docker container can be easily deployed to:
 - **DigitalOcean App Platform** - Simple container hosting
 - **Fly.io** - Edge deployment
 
+## Security
+
+This project follows security best practices. See [SECURITY.md](SECURITY.md) for comprehensive security documentation.
+
+### Quick Security Checklist
+
+- ✅ Never commit your `config.json` or `.env` files with real API tokens
+- ✅ Set secure file permissions: `chmod 600 .env`
+- ✅ Keep your API token secure and rotate it regularly (every 90 days)
+- ✅ Use environment variables in production
+- ✅ Docker images run as non-root user (`nodejs`) for security
+- ✅ Secrets are not included in Docker image layers
+- ✅ Configuration validated with Zod schemas
+- ✅ HTTPS enforced in production
+- ✅ Security headers configured (see [SECURITY.md](SECURITY.md))
+- ✅ Rate limiting enabled
+- ✅ Regular security updates
+
+**For detailed security setup, authentication, SSL/TLS configuration, and hardening, see [SECURITY.md](SECURITY.md).**
+
 ## API Reference
 
 This server uses the Raindrop.io API v1. For more information:
 - [Raindrop.io API Documentation](https://developer.raindrop.io/)
 - [MCP Protocol Specification](https://modelcontextprotocol.io/)
-
-## Security
-
-- ✅ Never commit your `config.json` or `.env` files with real API tokens
-- ✅ Keep your API token secure and rotate it regularly
-- ✅ Use environment variables in production
-- ✅ Docker images run as non-root user (`nodejs`) for security
-- ✅ Secrets are not included in Docker image layers
-- ✅ Configuration validated with Zod schemas
-- ✅ HTTPS enforced in production (see [DEPLOYMENT.md](DEPLOYMENT.md))
 
 ## Troubleshooting
 
@@ -408,6 +428,9 @@ docker-compose build --no-cache
 **DNS issues:**
 See [DNS.md](DNS.md) for comprehensive DNS troubleshooting.
 
+**Security issues:**
+See [SECURITY.md](SECURITY.md) for security troubleshooting and incident response.
+
 ### Debug Mode
 
 Enable detailed logging to troubleshoot issues:
@@ -425,7 +448,8 @@ LOG_LEVEL=debug npm start
 2. **Adjust MAX_RESULTS** - Lower values for faster responses
 3. **Resource limits** - Configure in docker-compose.yml based on your needs
 4. **Docker optimization** - Multi-stage builds reduce image size
-5. **Caching** - Consider implementing Redis caching for frequent queries (future enhancement)
+5. **Enable caching** - Set `ENABLE_CACHE=true` for better performance
+6. **Rate limiting** - Adjust based on expected load
 
 ## Contributing
 
@@ -441,6 +465,10 @@ Contributions are welcome! Please feel free to submit a Pull Request.
 6. Push to the branch (`git push origin feature/AmazingFeature`)
 7. Open a Pull Request
 
+### Reporting Security Issues
+
+**Do NOT** open public issues for security vulnerabilities. Email security@darshanpania.me instead. See [SECURITY.md](SECURITY.md) for details.
+
 ## Roadmap
 
 - [ ] Add update and delete bookmark operations
@@ -451,8 +479,9 @@ Contributions are welcome! Please feel free to submit a Pull Request.
 - [ ] CI/CD pipeline (GitHub Actions)
 - [ ] Prometheus metrics and monitoring
 - [ ] Response caching with Redis
-- [ ] Rate limiting
+- [ ] Enhanced rate limiting
 - [ ] HTTP transport mode (in addition to stdio)
+- [ ] Webhook support
 
 ## License
 
@@ -466,9 +495,11 @@ For issues or questions:
   - [Docker Guide](DOCKER.md)
   - [DNS Setup](DNS.md)
   - [Deployment Guide](DEPLOYMENT.md)
+  - [Security Guide](SECURITY.md)
 - 🔗 Review the [Raindrop.io API documentation](https://developer.raindrop.io/)
 - 📘 Check the [MCP protocol specification](https://modelcontextprotocol.io/)
 - 💬 Join discussions in GitHub Discussions
+- 🛡️ For security issues: security@darshanpania.me
 
 ## Changelog
 
@@ -476,19 +507,23 @@ For issues or questions:
 - ✨ Initial release with complete MCP implementation
 - 🐳 Docker support with multi-stage builds
 - 📝 Comprehensive logging system with 5 levels
-- 🔧 Environment-based configuration
+- 🔧 Environment-based configuration with 50+ options
 - ✅ Zod schema validation
-- 🔐 Security hardening (non-root user)
-- 📚 Complete documentation (Docker, DNS, Deployment)
+- 🔐 Comprehensive security hardening
+- 🛡️ Complete security documentation
+- 📚 Complete documentation (Docker, DNS, Deployment, Security)
 - 🛠️ Support for all major Raindrop.io operations
 - 🌐 Production deployment guides
 - 🔨 Makefile for convenience commands
+- 🔒 SSL/TLS configuration guides
+- 📊 Rate limiting and monitoring
 
 ## Acknowledgments
 
 - Built with the [Model Context Protocol SDK](https://github.com/modelcontextprotocol/typescript-sdk)
 - Powered by [Raindrop.io API](https://developer.raindrop.io/)
 - Inspired by the need for better AI-bookmark integration workflows
+- Security best practices from [OWASP](https://owasp.org/)
 
 ---
 
