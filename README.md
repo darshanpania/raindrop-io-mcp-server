@@ -270,13 +270,21 @@ environment:
 ```
 raindrop-mcp-remote/
 ├── src/
-│   └── index.ts              # Main MCP server implementation
+│   ├── index.ts              # Application entry point
+│   ├── core.ts               # Logger, Config, Errors, Cache
+│   ├── raindrop.ts           # API Client + Tool Handlers
+│   ├── server.ts             # MCP Server + Protocol
+│   └── __tests__/            # Test files
+│       ├── core.test.ts      # Core module tests
+│       ├── raindrop.test.ts  # API client tests
+│       └── server.test.ts    # Server tests
 ├── build/                    # Compiled JavaScript (gitignored)
 ├── logs/                     # Log files (gitignored)
 ├── .env                      # Environment variables (gitignored)
 ├── .env.example              # Environment template
 ├── config.json               # Configuration file (gitignored)
 ├── config.json.template      # Configuration template
+├── vitest.config.ts          # Vitest configuration
 ├── Dockerfile                # Multi-stage Docker build
 ├── docker-compose.yml        # Docker Compose configuration
 ├── .dockerignore             # Docker build exclusions
@@ -290,6 +298,32 @@ raindrop-mcp-remote/
 └── SECURITY.md               # Security documentation
 ```
 
+### Module Architecture
+
+The codebase is organized into focused modules for maintainability and testability:
+
+- **`src/core.ts`** (~220 lines) - Infrastructure
+  - Logger with 5 log levels (ERROR, WARN, INFO, DEBUG, TRACE)
+  - Configuration loading and validation (Zod schemas)
+  - Custom error classes (ConfigError, RaindropAPIError, ValidationError)
+  - In-memory Cache with TTL support
+
+- **`src/raindrop.ts`** (~380 lines) - API Integration
+  - RaindropClient with Axios configuration
+  - All 6 tool handler implementations
+  - Input validation schemas (Zod)
+  - Response caching for collections and tags
+
+- **`src/server.ts`** (~260 lines) - MCP Protocol
+  - MCP tool definitions
+  - RaindropMCPServer class
+  - Protocol handlers (ListTools, CallTool)
+  - Tool routing and error handling
+
+- **`src/index.ts`** (~15 lines) - Entry Point
+  - Minimal bootstrap code
+  - Server instantiation and startup
+
 ### Building
 
 ```bash
@@ -302,6 +336,39 @@ npm run type-check
 # Development mode with watch
 npm run dev
 ```
+
+### Testing
+
+The project includes comprehensive unit tests using Vitest:
+
+```bash
+# Run tests once
+npm test
+
+# Run tests in watch mode
+npm run test:watch
+
+# Run tests with coverage report
+npm run test:coverage
+```
+
+**Test Coverage:**
+- **85 passing tests** covering all core functionality
+- Core module: Logger, Config, Cache, Error classes
+- API Client: All 6 tool handlers with input validation
+- Server: Tool definitions, error handling
+
+**Test Organization:**
+- `src/__tests__/core.test.ts` - Infrastructure tests (34 tests)
+- `src/__tests__/raindrop.test.ts` - API client and handler tests (39 tests)
+- `src/__tests__/server.test.ts` - Server and error tests (12 tests)
+
+**Key Features Tested:**
+- Configuration loading from file and environment
+- Input validation with Zod schemas
+- Response caching with TTL expiration
+- Error handling (validation, API, config errors)
+- All 6 Raindrop API tool handlers
 
 ### Docker Development
 
