@@ -121,13 +121,13 @@ jobs:
     environment:
       name: production
       url: https://raindrop.darshanpania.me
+    container: ghcr.io/railwayapp/cli:latest
+    env:
+      RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+      SERVICE_ID: raindrop-mcp-server
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
 
       - name: Deploy to Railway
-        uses: railway-app/deploy-action@v1
-        with:
-          token: ${{ secrets.RAILWAY_TOKEN }}
-          service: raindrop-mcp-server
-          environment: production
+        run: railway up --service=${{ env.SERVICE_ID }}
